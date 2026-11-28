@@ -2,21 +2,25 @@
 
 import React, { useState } from "react";
 import { Student } from "@/types/assessment";
+import { isStudentIdUnique } from "@/lib/studentIds";
 import { X, UserPlus } from "lucide-react";
 
 interface AddStudentModalProps {
   isOpen: boolean;
+  students: Student[];
   onClose: () => void;
   onAdd: (newStudent: Omit<Student, "id" | "createdAt" | "updatedAt" | "marks" | "comments">) => void;
 }
 
 export const AddStudentModal: React.FC<AddStudentModalProps> = ({
   isOpen,
+  students,
   onClose,
   onAdd,
 }) => {
   const [name, setName] = useState("");
   const [studentId, setStudentId] = useState("");
+  const [studentIdError, setStudentIdError] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [track, setTrack] = useState("Full Stack Web Engineering");
   const [batch, setBatch] = useState("Cohort 2026-A");
@@ -32,10 +36,14 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
+    if (!isStudentIdUnique(studentId, students)) {
+      setStudentIdError("Enter a unique Student ID.");
+      return;
+    }
 
     onAdd({
       name: name.trim(),
-      studentId: studentId.trim() || `ITX-${Math.floor(1000 + Math.random() * 9000)}`,
+      studentId: studentId.trim(),
       email: email.trim() || undefined,
       track: track.trim() || "Full Stack Web Engineering",
       batch: batch.trim() || "Cohort 2026-A",
@@ -86,13 +94,19 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Student ID
+                Student ID *
               </label>
               <input
                 type="text"
+                required
                 value={studentId}
-                onChange={(e) => setStudentId(e.target.value)}
+                onChange={(e) => {
+                  setStudentId(e.target.value);
+                  setStudentIdError(null);
+                }}
                 placeholder="e.g. ITX-2026-105"
+                aria-invalid={Boolean(studentIdError)}
+                aria-describedby={studentIdError ? "add-student-id-error" : undefined}
                 className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500 font-mono"
               />
             </div>
@@ -109,6 +123,11 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({
               />
             </div>
           </div>
+          {studentIdError && (
+            <p id="add-student-id-error" role="alert" className="text-xs font-medium text-rose-700">
+              {studentIdError}
+            </p>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <div>

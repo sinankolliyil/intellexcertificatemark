@@ -1,29 +1,35 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Student } from "@/types/assessment";
+import { normalizeStudentId } from "@/lib/studentIds";
 import { fetchStudentsFromCode, saveStudentsToCode } from "@/lib/storage";
 import { downloadIndividualCSV, exportAllStudentsCSV, exportBackupJSON } from "@/lib/exportUtils";
 import { calculateStudentStats } from "@/lib/calculations";
 import { Header } from "@/components/Header";
 import { Dashboard } from "@/components/Dashboard";
 import { AssessmentView } from "@/components/AssessmentView";
+import { StudentResultsView } from "@/components/StudentResultsView";
 import { AddStudentModal } from "@/components/Modals/AddStudentModal";
 import { EditStudentModal } from "@/components/Modals/EditStudentModal";
 import { DeleteConfirmModal } from "@/components/Modals/DeleteConfirmModal";
 import { DownloadMarksModal } from "@/components/Modals/DownloadMarksModal";
 import { BackupRestoreModal } from "@/components/Modals/BackupRestoreModal";
 import { PrintableReport } from "@/components/PrintableReport";
+import { ModeSelection } from "@/components/ModeSelection";
 
 export default function HomePage() {
   const [students, setStudents] = useState<Student[]>([]);
+  const skipNextSave = useRef(true);
+  const [appMode, setAppMode] = useState<"admin" | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
   const [loadAttempt, setLoadAttempt] = useState(0);
-  const [activeView, setActiveView] = useState<"dashboard" | "assess">("dashboard");
+  const [activeView, setActiveView] = useState<"dashboard" | "assess" | "results">("dashboard");
   const [activeStudentId, setActiveStudentId] = useState<string | null>(null);
+  const [resultsStudentId, setResultsStudentId] = useState<string | null>(null);
 
   // Modals state
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -39,6 +45,8 @@ export default function HomePage() {
   const [printCandidate, setPrintCandidate] = useState<Student | null>(null);
 
   useEffect(() => {
+    if (appMode !== "admin") return;
+
     let cancelled = false;
 
     async function loadStudents() {
@@ -60,10 +68,14 @@ export default function HomePage() {
     return () => {
       cancelled = true;
     };
-  }, [loadAttempt]);
+  }, [loadAttempt, appMode]);
 
   useEffect(() => {
-    if (!isLoaded) return;
+    if (!isLoaded || appMode !== "admin") return;
+    if (skipNextSave.current) {
+      skipNextSave.current = false;
+      return;
+    }
 
     setSaveError(null);
     setSaveStatus("saving");
@@ -79,7 +91,7 @@ export default function HomePage() {
     }, 500);
 
     return () => window.clearTimeout(timeout);
-  }, [students, isLoaded]);
+  }, [students, isLoaded, appMode]);
 
   // Handle Add Student
   const handleAddStudent = (
@@ -191,7 +203,9 @@ export default function HomePage() {
     const merged = [...students];
     imported.forEach((candidate) => {
       const idx = merged.findIndex(
-        (s) => s.id === candidate.id || (s.studentId && candidate.studentId && s.studentId === candidate.studentId)
+        (s) =>
+          s.id === candidate.id ||
+          normalizeStudentId(s.studentId) === normalizeStudentId(candidate.studentId)
       );
       if (idx >= 0) {
         merged[idx] = {
@@ -228,6 +242,21 @@ export default function HomePage() {
 
   const activeStudent = students.find((s) => s.id === activeStudentId) || null;
 
+  const handleChangeMode = () => {
+    skipNextSave.current = true;
+    setIsLoaded(false);
+    setLoadError(null);
+    setSaveError(null);
+    setSaveStatus("idle");
+    setActiveView("dashboard");
+    setActiveStudentId(null);
+    setAppMode(null);
+  };
+
+  if (appMode === null) {
+    return <ModeSelection onSelectAdmin={() => setAppMode("admin")} />;
+  }
+
   if (!isLoaded) {
     return (
       <main className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
@@ -259,6 +288,7 @@ export default function HomePage() {
     <div className="min-h-screen bg-slate-50 flex flex-col">
       {/* Top Header */}
       <Header
+        onChangeMode={handleChangeMode}
         onAddStudent={() => setIsAddModalOpen(true)}
         onExportAllCsv={() => exportAllStudentsCSV(students)}
         onOpenBackupRestore={() => setIsBackupModalOpen(true)}
@@ -284,10 +314,21 @@ export default function HomePage() {
 
       {/* Main View Router */}
       <main className="flex-1">
-        {activeView === "dashboard" || !activeStudent ? (
+        {activeView === "results" ? (
+          <StudentResultsView
+            students={students}
+            selectedStudentId={resultsStudentId}
+            onSelectStudent={setResultsStudentId}
+            onBackToDashboard={() => setActiveView("dashboard")}
+          />
+        ) : activeView === "dashboard" || !activeStudent ? (
           <Dashboard
             students={students}
             onAddStudent={() => setIsAddModalOpen(true)}
+            onViewResults={(studentId) => {
+              setResultsStudentId(studentId);
+              setActiveView("results");
+            }}
             onEvaluate={(studentId) => {
               setActiveStudentId(studentId);
               setActiveView("assess");
@@ -323,6 +364,7 @@ export default function HomePage() {
       {/* Modals */}
       <AddStudentModal
         isOpen={isAddModalOpen}
+        students={students}
         onClose={() => setIsAddModalOpen(false)}
         onAdd={handleAddStudent}
       />
@@ -330,6 +372,7 @@ export default function HomePage() {
       <EditStudentModal
         isOpen={isEditModalOpen}
         student={editingStudent}
+        students={students}
         onClose={() => {
           setIsEditModalOpen(false);
           setEditingStudent(null);

@@ -1,15 +1,17 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
+import Link from "next/link";
 import { Student } from "@/types/assessment";
 import { calculateStudentStats } from "@/lib/calculations";
 import { StatsCards } from "./StatsCards";
 import { StudentCard } from "./StudentCard";
-import { Search, Filter, ArrowUpDown, UserPlus, Info } from "lucide-react";
+import { Search, Filter, ArrowUpDown, UserPlus, Info, Eye, ArrowRight } from "lucide-react";
 
 interface DashboardProps {
   students: Student[];
   onAddStudent: () => void;
+  onViewResults: (studentId: string) => void;
   onEvaluate: (studentId: string) => void;
   onDownload: (studentId: string) => void;
   onEdit: (studentId: string) => void;
@@ -19,6 +21,7 @@ interface DashboardProps {
 export const Dashboard: React.FC<DashboardProps> = ({
   students,
   onAddStudent,
+  onViewResults,
   onEvaluate,
   onDownload,
   onEdit,
@@ -26,7 +29,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "complete" | "pending">("all");
-  const [sortBy, setSortBy] = useState<"updated" | "name" | "scoreHigh" | "scoreLow">("updated");
+  const [sortBy, setSortBy] = useState<"updated" | "name" | "studentId" | "scoreHigh" | "scoreLow">("updated");
 
   // Aggregate stats
   const total = students.length;
@@ -69,6 +72,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
       .sort((a, b) => {
         if (sortBy === "name") {
           return a.name.localeCompare(b.name);
+        } else if (sortBy === "studentId") {
+          return a.studentId.localeCompare(b.studentId, undefined, { numeric: true, sensitivity: "base" });
         } else if (sortBy === "scoreHigh" || sortBy === "scoreLow") {
           const statsA = calculateStudentStats(a);
           const statsB = calculateStudentStats(b);
@@ -83,6 +88,25 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-serif text-2xl font-bold tracking-tight text-slate-900">
+            Assessment cohort
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Review candidates and their evaluation progress.
+          </p>
+        </div>
+        <Link
+          href="/results"
+          className="inline-flex items-center gap-2 rounded-lg border border-teal-200 bg-teal-50 px-3.5 py-2.5 text-sm font-semibold text-teal-900 transition-colors hover:bg-teal-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2"
+        >
+          <Eye className="h-4 w-4" />
+          <span>Open student results</span>
+          <ArrowRight className="h-4 w-4" />
+        </Link>
+      </div>
+
       {/* Codebase Storage Banner */}
       <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-3.5 mb-6 flex items-start space-x-3 text-xs text-emerald-950">
         <Info className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
@@ -135,11 +159,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 hidden sm:block" />
             <select
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as "updated" | "name" | "scoreHigh" | "scoreLow")}
+              onChange={(e) => setSortBy(e.target.value as "updated" | "name" | "studentId" | "scoreHigh" | "scoreLow")}
               className="text-xs border border-slate-200 rounded-lg px-2.5 py-2 text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 font-medium"
             >
               <option value="updated">Recently Updated</option>
               <option value="name">Name (A–Z)</option>
+              <option value="studentId">Student ID (A–Z)</option>
               <option value="scoreHigh">Score (High to Low)</option>
               <option value="scoreLow">Score (Low to High)</option>
             </select>
@@ -154,6 +179,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <StudentCard
               key={student.id}
               student={student}
+              onViewResults={onViewResults}
               onEvaluate={onEvaluate}
               onDownload={onDownload}
               onEdit={onEdit}

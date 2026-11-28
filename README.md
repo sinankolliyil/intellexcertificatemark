@@ -8,6 +8,8 @@ A standardized competency evaluation and marks management platform built with Ne
 
 Student records are stored in Supabase so the same records are available on every device. The app's `/api/students` endpoint reads and writes the database; browser storage is used only once to migrate records from an older version of this app.
 
+The API does not seed demo records: if the `student_data` row is absent, reads return an empty list. To avoid changing the existing database schema, Student IDs are required and checked for duplicates in the admin form and API, but are not a Supabase column-level primary key.
+
 1. Create a Supabase project.
 2. In the Supabase SQL Editor, run [`supabase/schema.sql`](./supabase/schema.sql).
 3. Copy `.env.example` to `.env.local` and set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` from the Supabase project settings.
@@ -18,6 +20,8 @@ Keep `SUPABASE_SECRET_KEY` secret and server-side only. Do not prefix it with `N
 **Public access warning:** The app API itself has no login or authorization. Anyone who can reach the website can view, add, edit, restore, or delete student records. Since the records include names and assessment marks, use this public-edit mode only if that exposure is acceptable; otherwise, add authentication and authorization before publishing real student data. Changes are shared through the database and appear on another device when the page is opened or refreshed.
 
 ### Assessment Rubric Specifications
+- At entry, choose **Browse developers** for read-only results or **Admin mode** for assessment tools.
+- The mode selector is navigation only, not a security boundary; admin sign-in and API authorization are not implemented yet.
 - **5 Categories & 38 Criteria**
 - **Exact 495 Maximum Marks** (Category 1: 95, Categories 2–5: 100 each)
 - Comprehensive evaluation guidance for every criterion (What to Monitor, Scoring Bands, Fallback Tasks)
@@ -25,7 +29,8 @@ Keep `SUPABASE_SECRET_KEY` secret and server-side only. Do not prefix it with `N
   - 86–100%: Exceptional/Lead
   - 76–85%: Strong Independent
   - 61–75%: Autonomous Standard
-  - 41–60%: Basic Ability
+  - 51–60%: Developing Ability
+  - 41–50%: Basic Ability
   - 21–40%: Heavy Guidance
   - 0–20%: Unsatisfactory
 - Unassessed criteria rule: Criteria remain marked as `NOT ASSESSED`, never treated as 0. Final percentage and evaluation band are only computed when all 38 criteria are assessed.

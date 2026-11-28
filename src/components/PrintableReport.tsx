@@ -125,7 +125,7 @@ export const PrintableReport: React.FC<PrintableReportProps> = ({ student }) => 
       {/* Performance Bands Legend */}
       <div className="text-[10px] text-slate-600 bg-slate-100/80 p-2.5 rounded border border-slate-200 mb-6 text-center">
         <span className="font-bold text-slate-800">Scoring Bands: </span>
-        0–20% Unsatisfactory | 21–40% Heavy Guidance | 41–60% Basic Ability | 61–75% Autonomous Standard | 76–85% Strong Independent | 86–100% Exceptional/Lead
+        0–20% Unsatisfactory | 21–40% Heavy Guidance | 41–50% Basic Ability | 51–60% Developing Ability | 61–75% Autonomous Standard | 76–85% Strong Independent | 86–100% Exceptional/Lead
       </div>
 
       {/* Detailed Criterion Table */}

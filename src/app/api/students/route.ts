@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import initialStudents from "@/data/students.json";
 import { Student } from "@/types/assessment";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import { hasUniqueStudentIds, normalizeStudentId } from "@/lib/studentIds";
 
 export const dynamic = "force-dynamic";
 
@@ -36,24 +36,6 @@ function getErrorMessage(error: unknown): string {
   return "Unexpected database error.";
 }
 
-function canonicalize(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(canonicalize);
-  if (!isRecord(value)) return value;
-
-  return Object.fromEntries(
-    Object.keys(value)
-      .sort()
-      .map((key) => [key, canonicalize(value[key])])
-  );
-}
-
-function isInitialDataset(students: Student[]): boolean {
-  return (
-    JSON.stringify(canonicalize(students)) ===
-    JSON.stringify(canonicalize(initialStudents))
-  );
-}
-
 function mergeStudents(current: Student[], incoming: Student[]): Student[] {
   const merged = [...current];
 
@@ -61,7 +43,7 @@ function mergeStudents(current: Student[], incoming: Student[]): Student[] {
     const index = merged.findIndex(
       (student) =>
         student.id === candidate.id ||
-        (student.studentId && student.studentId === candidate.studentId)
+        normalizeStudentId(student.studentId) === normalizeStudentId(candidate.studentId)
     );
 
     if (index === -1) {
@@ -96,26 +78,7 @@ async function getStudentsFromDatabase(): Promise<Student[]> {
     return data.students;
   }
 
-  const { error: initializeError } = await supabase
-    .from("student_data")
-    .upsert(
-      { id: "students", students: initialStudents as Student[] },
-      { onConflict: "id", ignoreDuplicates: true }
-    );
-
-  if (initializeError) throw initializeError;
-
-  const { data: initializedData, error: readError } = await supabase
-    .from("student_data")
-    .select("students")
-    .eq("id", "students")
-    .single();
-
-  if (readError) throw readError;
-  if (!isStudentArray(initializedData.students)) {
-    throw new Error("The shared database contains invalid student data.");
-  }
-  return initializedData.students;
+  return [];
 }
 
 export async function GET() {
@@ -146,6 +109,12 @@ export async function POST(request: Request) {
   if (!isStudentArray(students)) {
     return NextResponse.json({ error: "Invalid student data." }, { status: 400 });
   }
+  if (!hasUniqueStudentIds(students)) {
+    return NextResponse.json(
+      { error: "Every student must have a non-empty, unique Student ID." },
+      { status: 409 }
+    );
+  }
 
   try {
     const supabase = getSupabaseAdmin();
@@ -165,10 +134,15 @@ export async function POST(request: Request) {
           throw new Error("The shared database contains invalid student data.");
         }
 
-        studentsToSave = isInitialDataset(currentData.students)
-          ? students
-          : mergeStudents(currentData.students, students);
+        studentsToSave = mergeStudents(currentData.students, students);
       }
+    }
+
+    if (!hasUniqueStudentIds(studentsToSave)) {
+      return NextResponse.json(
+        { error: "The save would create duplicate Student IDs. No data was changed." },
+        { status: 409 }
+      );
     }
 
     const { error } = await supabase
