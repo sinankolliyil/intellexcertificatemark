@@ -1,27 +1,33 @@
 "use client";
 
 import React, { useState } from "react";
-import { Criterion } from "@/types/assessment";
+import { Criterion, ReviewerName, REVIEWERS } from "@/types/assessment";
+import { formatMark } from "@/lib/reviewerMarks";
 import { HelpCircle, ChevronDown, ChevronUp, RotateCcw } from "lucide-react";
 
 interface CriterionCardProps {
   criterion: Criterion;
-  currentMark: number | undefined;
+  reviewerMarks: Record<ReviewerName, number | undefined>;
+  selectedReviewer: ReviewerName;
+  averageMark: number | undefined;
   currentComment: string | undefined;
-  onMarkChange: (criterionId: string, mark: number | undefined) => void;
+  onMarkChange: (criterionId: string, reviewer: ReviewerName, mark: number | undefined) => void;
   onCommentChange: (criterionId: string, comment: string) => void;
   index: number;
 }
 
 export const CriterionCard: React.FC<CriterionCardProps> = ({
   criterion,
-  currentMark,
+  reviewerMarks,
+  selectedReviewer,
+  averageMark,
   currentComment,
   onMarkChange,
   onCommentChange,
   index,
 }) => {
   const [showGuidance, setShowGuidance] = useState(false);
+  const currentMark = reviewerMarks[selectedReviewer];
   const [inputVal, setInputVal] = useState<string>(
     currentMark !== undefined && currentMark !== null ? String(currentMark) : ""
   );
@@ -37,7 +43,7 @@ export const CriterionCard: React.FC<CriterionCardProps> = ({
 
     if (val.trim() === "") {
       setValidationError(null);
-      onMarkChange(criterion.id, undefined);
+      onMarkChange(criterion.id, selectedReviewer, undefined);
       return;
     }
 
@@ -58,23 +64,23 @@ export const CriterionCard: React.FC<CriterionCardProps> = ({
     }
 
     setValidationError(null);
-    onMarkChange(criterion.id, num);
+    onMarkChange(criterion.id, selectedReviewer, num);
   };
 
   const setPresetMark = (percentage: number) => {
     const calculated = Math.round((percentage / 100) * criterion.maxMarks);
     setInputVal(String(calculated));
     setValidationError(null);
-    onMarkChange(criterion.id, calculated);
+    onMarkChange(criterion.id, selectedReviewer, calculated);
   };
 
   const handleClear = () => {
     setInputVal("");
     setValidationError(null);
-    onMarkChange(criterion.id, undefined);
+    onMarkChange(criterion.id, selectedReviewer, undefined);
   };
 
-  const isAssessed = currentMark !== undefined && currentMark !== null && !isNaN(Number(currentMark));
+  const isAssessed = averageMark !== undefined && averageMark !== null && !isNaN(Number(averageMark));
 
   return (
     <div
@@ -117,81 +123,106 @@ export const CriterionCard: React.FC<CriterionCardProps> = ({
         {criterion.monitor}
       </div>
 
-      {/* Mark Input & Quick Presets Section */}
-      <div className="mt-4 pt-3 border-t border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        {/* Input box */}
-        <div className="flex items-center space-x-3">
-          <label className="text-xs font-bold text-slate-700 flex-shrink-0">
-            Awarded Marks:
-          </label>
-          <div className="relative">
-            <input
-              type="number"
-              min={0}
-              max={criterion.maxMarks}
-              step={1}
-              value={inputVal}
-              onChange={(e) => handleInputChange(e.target.value)}
-              placeholder="—"
-              className={`w-24 px-3 py-1.5 text-sm font-mono font-bold text-center border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
-                validationError
-                  ? "border-rose-400 bg-rose-50 text-rose-900 focus:ring-rose-200"
-                  : isAssessed
-                  ? "border-emerald-400 bg-emerald-50/30 text-slate-900 focus:ring-emerald-200"
-                  : "border-slate-300 bg-white text-slate-900 focus:ring-blue-200"
-              }`}
-            />
-            <span className="absolute right-2 top-1.5 text-xs text-slate-400 pointer-events-none">
-              /{criterion.maxMarks}
-            </span>
+      {/* Individual reviewer scores and the calculated average */}
+      <div className="mt-4 border-t border-slate-100 pt-3">
+        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-1">
+          <span className="text-xs font-bold text-slate-700">Reviewer marks</span>
+          <span className="text-[11px] text-slate-500">Enter a score as {selectedReviewer}; average uses all entered scores.</span>
+        </div>
+
+        <div className="flex flex-wrap items-end gap-2 sm:gap-3">
+          {REVIEWERS.map((reviewer) => {
+            const isSelectedReviewer = reviewer === selectedReviewer;
+            const reviewerMark = reviewerMarks[reviewer];
+
+            return (
+              <div key={reviewer} className="flex items-end gap-2">
+                <label className="w-[96px] shrink-0">
+                  <span className="mb-1 block text-sm font-semibold text-slate-700">
+                    {reviewer}{isSelectedReviewer ? " · scoring" : ""}
+                  </span>
+                  <div className="relative">
+                    <input
+                      type="number"
+                      min={0}
+                      max={criterion.maxMarks}
+                      step={1}
+                      value={isSelectedReviewer ? inputVal : reviewerMark ?? ""}
+                      onChange={(event) => handleInputChange(event.target.value)}
+                      disabled={!isSelectedReviewer}
+                      placeholder="—"
+                      aria-label={`${reviewer} score for ${criterion.name}`}
+                      className={`w-full rounded-lg border px-2.5 py-2 pr-9 text-center font-mono text-base font-bold focus:outline-none focus:ring-2 ${
+                        isSelectedReviewer
+                          ? validationError
+                            ? "border-rose-400 bg-rose-50 text-rose-900 focus:ring-rose-200"
+                            : "border-amber-400 bg-white text-slate-900 focus:ring-amber-200"
+                          : "border-slate-200 bg-slate-50 text-slate-600 disabled:opacity-100"
+                      }`}
+                    />
+                    <span className="pointer-events-none absolute right-1.5 top-2 text-[11px] text-slate-400">
+                      /{criterion.maxMarks}
+                    </span>
+                  </div>
+                </label>
+
+                {isSelectedReviewer && (
+                  <div className="flex flex-wrap items-center gap-1 sm:flex-nowrap" role="group" aria-label={`Quick score presets for ${reviewer}`}>
+                    {[0, 25, 50, 75, 100].map((pct) => (
+                      <button
+                        key={pct}
+                        type="button"
+                        onClick={() => setPresetMark(pct)}
+                        className="rounded bg-slate-100 px-2 py-1.5 text-[11px] font-semibold text-slate-700 transition-colors hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                      >
+                        {pct}%
+                      </button>
+                    ))}
+                    {currentMark !== undefined && currentMark !== null && (
+                      <button
+                        type="button"
+                        onClick={handleClear}
+                        className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                        title={`Clear ${selectedReviewer}'s score`}
+                        aria-label={`Clear ${selectedReviewer}'s score`}
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+
+          <div
+            className="ml-auto w-[96px] shrink-0 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-2"
+            aria-label={`Average score: ${averageMark === undefined ? "not assessed" : formatMark(averageMark)}`}
+          >
+            <span className="mb-1 block text-sm font-semibold text-amber-900">Average</span>
+            <div className="flex items-baseline justify-center gap-1 font-mono text-base font-bold text-slate-900">
+              <span>{averageMark === undefined ? "—" : formatMark(averageMark)}</span>
+              <span className="text-xs font-normal text-slate-500">/{criterion.maxMarks}</span>
+            </div>
           </div>
-
-          {/* Clear / Unassessed Button */}
-          {isAssessed && (
-            <button
-              type="button"
-              onClick={handleClear}
-              className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded text-xs inline-flex items-center"
-              title="Reset to NOT ASSESSED"
-            >
-              <RotateCcw className="w-3.5 h-3.5 mr-1" />
-              <span>Clear</span>
-            </button>
-          )}
-
-          {validationError && (
-            <span className="text-xs text-rose-600 font-medium">
-              {validationError}
-            </span>
-          )}
         </div>
 
-        {/* Quick Percent Presets */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] text-slate-400 font-medium mr-1">Presets:</span>
-          {[0, 25, 50, 75, 100].map((pct) => (
-            <button
-              key={pct}
-              type="button"
-              onClick={() => setPresetMark(pct)}
-              className="px-2 py-1 text-[11px] font-semibold rounded bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
-            >
-              {pct}%
-            </button>
-          ))}
-        </div>
+        {validationError && (
+          <p className="mt-2 text-xs font-medium text-rose-600" role="alert">{validationError}</p>
+        )}
+
       </div>
 
       {/* Evaluator Qualitative Comments */}
       <div className="mt-3">
         <label className="block text-xs font-medium text-slate-600 mb-1">
-          Evaluator Observations & Notes:
+          Shared evaluator notes:
         </label>
         <textarea
           rows={2}
           value={currentComment || ""}
           onChange={(e) => onCommentChange(criterion.id, e.target.value)}
-          placeholder={`Enter specific notes, strengths, or recommendations for ${criterion.name}...`}
+          placeholder={`Enter shared notes, strengths, or recommendations for ${criterion.name}...`}
           className="w-full text-xs px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 text-slate-800 placeholder-slate-400"
         />
       </div>

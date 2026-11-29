@@ -1,15 +1,16 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { ArrowLeft, Search } from "lucide-react";
+import { ArrowLeft, ChevronDown, Search } from "lucide-react";
 import { CRITERIA_CATEGORIES, SCORING_LEVELS, TOTAL_POSSIBLE_MARKS } from "@/data/criteriaData";
 import { calculateStudentStats } from "@/lib/calculations";
+import { formatMark } from "@/lib/reviewerMarks";
 import { Student } from "@/types/assessment";
 
 interface StudentResultsViewProps {
   students: Student[];
   selectedStudentId: string | null;
-  onSelectStudent: (studentId: string) => void;
+  onSelectStudent: (studentId: string | null) => void;
   onBackToDashboard?: () => void;
 }
 
@@ -45,9 +46,9 @@ export const StudentResultsView: React.FC<StudentResultsViewProps> = ({
   const selectedStudent = students.find((student) => student.id === selectedStudentId) ?? null;
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-      <div className="mb-6">
-        {onBackToDashboard && (
+    <div className="mx-auto max-w-[1440px] px-4 py-4 sm:px-6 sm:py-8 lg:px-8">
+      {onBackToDashboard && (
+        <div className="mb-3">
           <button
             type="button"
             onClick={onBackToDashboard}
@@ -56,14 +57,18 @@ export const StudentResultsView: React.FC<StudentResultsViewProps> = ({
             <ArrowLeft className="h-4 w-4" />
             All students
           </button>
-        )}
-        <h1 className="mt-4 font-serif text-3xl font-bold tracking-tight text-[#17303b]">
-          Developer results
-        </h1>
-        <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">
-          Find a developer by name or student ID. Select a person to review their results.
-        </p>
-      </div>
+        </div>
+      )}
+      {!selectedStudent && (
+        <div className="mb-6">
+          <h1 className="mt-4 text-2xl font-bold tracking-tight text-[#17303b] sm:text-3xl">
+            Developer results
+          </h1>
+          <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">
+            Find a developer by name or student ID. Select a person to review their results.
+          </p>
+        </div>
+      )}
 
       {students.length === 0 ? (
         <div className="border-y border-[#d8e2df] bg-white px-5 py-10 text-center">
@@ -72,7 +77,7 @@ export const StudentResultsView: React.FC<StudentResultsViewProps> = ({
         </div>
       ) : (
         <div className="grid items-start gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
-          <aside className="overflow-hidden rounded-xl border border-[#d8e2df] bg-white lg:sticky lg:top-28">
+          <aside className={`overflow-hidden rounded-xl border border-[#d8e2df] bg-white lg:sticky lg:top-28 ${selectedStudent ? "hidden lg:block" : ""}`}>
             <div className="border-b border-[#d8e2df] px-4 py-4">
               <div className="flex items-baseline justify-between gap-3">
                 <h2 className="font-semibold text-[#17303b]">Developers</h2>
@@ -106,6 +111,9 @@ export const StudentResultsView: React.FC<StudentResultsViewProps> = ({
               {filteredStudents.map((student) => {
                 const stats = calculateStudentStats(student);
                 const isSelected = student.id === selectedStudent?.id;
+                const averagePercentage = stats.totalAssessed > 0
+                  ? (stats.totalMarksObtained / TOTAL_POSSIBLE_MARKS) * 100
+                  : null;
 
                 return (
                   <button
@@ -125,10 +133,21 @@ export const StudentResultsView: React.FC<StudentResultsViewProps> = ({
                     <span className="mt-1 flex items-center justify-between gap-3 text-xs text-slate-500">
                       <span className="truncate">{student.studentId}</span>
                       <span className="shrink-0">
-                        {stats.isFullyAssessed && stats.finalPercentage !== null
-                          ? `${stats.finalPercentage.toFixed(1)}%`
-                          : `${stats.totalAssessed}/38 assessed`}
+                        {averagePercentage === null ? "No average yet" : `${averagePercentage.toFixed(1)}% average`}
                       </span>
+                    </span>
+                    <span
+                      className="mt-2 block h-1.5 overflow-hidden rounded-full bg-slate-100"
+                      role="progressbar"
+                      aria-label={`${student.name} average score`}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={averagePercentage === null ? 0 : Math.min(100, Math.max(0, averagePercentage))}
+                    >
+                      <span
+                        className="block h-full rounded-full bg-teal-700"
+                        style={{ width: `${averagePercentage === null ? 0 : Math.min(100, Math.max(0, averagePercentage))}%` }}
+                      />
                     </span>
                   </button>
                 );
@@ -140,10 +159,13 @@ export const StudentResultsView: React.FC<StudentResultsViewProps> = ({
           </aside>
 
           {selectedStudent && (
-            <StudentResultDetail student={selectedStudent} />
+            <StudentResultDetail
+              student={selectedStudent}
+              onBackToList={() => onSelectStudent(null)}
+            />
           )}
           {!selectedStudent && (
-            <div className="flex min-h-56 items-center justify-center border-y border-[#d8e2df] px-6 py-10 text-center">
+            <div className="hidden min-h-56 items-center justify-center border-y border-[#d8e2df] px-6 py-10 text-center lg:flex">
               <div>
                 <h2 className="font-serif text-xl font-bold text-[#17303b]">Choose a developer</h2>
                 <p className="mt-2 max-w-sm text-sm leading-6 text-slate-600">
@@ -158,76 +180,136 @@ export const StudentResultsView: React.FC<StudentResultsViewProps> = ({
   );
 };
 
-function StudentResultDetail({ student }: { student: Student }) {
+function StudentResultDetail({
+  student,
+  onBackToList,
+}: {
+  student: Student;
+  onBackToList: () => void;
+}) {
   const stats = calculateStudentStats(student);
+  const averagePercentage = stats.totalAssessed > 0
+    ? (stats.totalMarksObtained / TOTAL_POSSIBLE_MARKS) * 100
+    : null;
 
   return (
     <article className="min-w-0 overflow-hidden rounded-xl border border-[#d8e2df] bg-white">
-      <header className="border-b border-[#d8e2df] px-5 py-5 sm:px-7 sm:py-6">
-        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+      <header className="border-b border-[#d8e2df] px-4 py-4 sm:px-7 sm:py-6">
+        <button
+          type="button"
+          onClick={onBackToList}
+          className="mb-3 inline-flex items-center gap-2 rounded-md text-sm font-semibold text-slate-600 hover:text-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 lg:hidden"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          All developers
+        </button>
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-teal-800">{student.studentId}</p>
-            <h2 className="mt-1 break-words font-serif text-2xl font-bold tracking-tight text-[#17303b] sm:text-3xl">
+            <p className="text-xs font-medium text-slate-500">
+              Student ID <span className="ml-1 font-semibold text-teal-800">{student.studentId}</span>
+            </p>
+            <h2 className="mt-1 break-words text-2xl font-bold tracking-tight text-[#17303b]">
               {student.name}
             </h2>
             <p className="mt-2 text-sm text-slate-600">
               {[student.track, student.batch].filter(Boolean).join(" · ") || "Student assessment"}
             </p>
           </div>
-          <p className="shrink-0 text-sm text-slate-600">
-            {student.assessmentDate ? `Assessment date: ${student.assessmentDate}` : "Assessment date not set"}
+          <p className="shrink-0 text-xs text-slate-500">
+            <span className="font-medium">Assessment date</span>
+            <span className="ml-2 text-slate-700">
+              {student.assessmentDate || "Not set"}
+            </span>
           </p>
         </div>
 
-        <dl className="mt-6 grid grid-cols-1 divide-y divide-[#d8e2df] border-y border-[#d8e2df] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-          <div className="py-3 sm:px-4 sm:first:pl-0">
-            <dt className="text-xs font-medium text-slate-500">Marks awarded</dt>
-            <dd className="mt-1 font-mono text-xl font-bold text-[#17303b]">
-              {stats.totalMarksObtained}
-              <span className="ml-1 text-sm font-medium text-slate-500">/ {TOTAL_POSSIBLE_MARKS}</span>
-            </dd>
+        <section className="mt-4 rounded-lg border border-[#d8e2df] bg-[#f7faf9] p-4">
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-[#17303b]">Average score</p>
+              <p className="mt-1 font-mono text-3xl font-bold leading-none text-teal-800">
+                {averagePercentage === null ? "—" : `${averagePercentage.toFixed(1)}%`}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-sm font-semibold text-[#17303b]">
+                {averagePercentage === null ? "—" : formatMark(stats.totalMarksObtained)} / {TOTAL_POSSIBLE_MARKS}
+              </p>
+              <p className="mt-1 text-xs text-slate-600">Average marks</p>
+              <p className="mt-2 text-xs text-slate-600">{stats.totalAssessed} of 38 criteria assessed</p>
+            </div>
           </div>
-          <div className="py-3 sm:px-4">
-            <dt className="text-xs font-medium text-slate-500">Overall score</dt>
-            <dd className="mt-1 font-mono text-xl font-bold text-[#17303b]">
-              {stats.isFullyAssessed && stats.finalPercentage !== null
-                ? `${stats.finalPercentage.toFixed(1)}%`
-                : "Not final"}
-            </dd>
+          <div
+            className="mt-3 h-2.5 overflow-hidden rounded-full bg-[#dfe9e5]"
+            role="progressbar"
+            aria-label={`${student.name} average score progress`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={averagePercentage === null ? 0 : Math.min(100, Math.max(0, averagePercentage))}
+          >
+            <div
+              className="h-full rounded-full bg-teal-700 transition-[width] duration-300"
+              style={{ width: `${averagePercentage === null ? 0 : Math.min(100, Math.max(0, averagePercentage))}%` }}
+            />
           </div>
-          <div className="py-3 sm:px-4 sm:last:pr-0">
-            <dt className="text-xs font-medium text-slate-500">Criteria assessed</dt>
-            <dd className="mt-1 font-mono text-xl font-bold text-[#17303b]">
-              {stats.totalAssessed}<span className="ml-1 text-sm font-medium text-slate-500">/ 38</span>
-            </dd>
-          </div>
-        </dl>
-
-        {!stats.isFullyAssessed && (
-          <p className="mt-3 text-sm text-amber-800">
-            The overall percentage is shown after all 38 criteria are assessed. Individual question scores are available below.
-          </p>
-        )}
+        </section>
       </header>
 
-      <div className="px-5 sm:px-7">
+      <div className="px-4 sm:px-7">
+        <div className="border-b border-[#d8e2df] py-4">
+          <h3 className="font-semibold text-[#17303b]">Category performance</h3>
+          <p className="mt-1 text-xs text-slate-500">Choose a category to see its question scores.</p>
+        </div>
         {CRITERIA_CATEGORIES.map((category, categoryIndex) => {
           const categoryStats = stats.categoryStats.find((item) => item.categoryId === category.id);
+          const hasCategoryAverage = (categoryStats?.assessedCount ?? 0) > 0;
+          const categoryPercentage = hasCategoryAverage
+            ? ((categoryStats?.marksObtained ?? 0) / category.maxMarks) * 100
+            : null;
 
           return (
-            <section key={category.id} className="border-b border-[#d8e2df] py-6 last:border-b-0">
-              <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-t-2 border-[#17303b] pt-3">
-                <div>
-                  <p className="text-xs font-semibold text-teal-800">Category {categoryIndex + 1}</p>
-                  <h3 className="mt-1 text-lg font-bold text-[#17303b]">{category.shortName}</h3>
+            <details key={category.id} className="group border-b border-[#d8e2df] py-4 last:border-b-0">
+              <summary className="cursor-pointer list-none rounded-md py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-semibold text-teal-800">Category {categoryIndex + 1}</p>
+                    <h3 className="mt-1 text-lg font-bold text-[#17303b]">{category.shortName}</h3>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="text-right">
+                      <p className="font-mono text-sm font-semibold text-slate-700">
+                        {hasCategoryAverage ? formatMark(categoryStats?.marksObtained ?? 0) : "—"}
+                        <span className="font-normal text-slate-500"> / {category.maxMarks} marks</span>
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {categoryPercentage === null ? "No average yet" : `${categoryPercentage.toFixed(1)}% average`}
+                      </p>
+                      <p className="mt-1 text-xs font-semibold text-teal-800 group-open:hidden">
+                        View {category.criteria.length} questions
+                      </p>
+                      <p className="mt-1 hidden text-xs font-semibold text-teal-800 group-open:block">
+                        Hide questions
+                      </p>
+                    </div>
+                    <ChevronDown className="h-5 w-5 shrink-0 text-slate-500 transition-transform group-open:rotate-180" />
+                  </div>
                 </div>
-                <p className="font-mono text-sm font-semibold text-slate-700">
-                  {categoryStats?.marksObtained ?? 0}
-                  <span className="font-normal text-slate-500"> / {category.maxMarks} marks</span>
-                </p>
-              </div>
+                <div
+                  className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100"
+                  role="progressbar"
+                  aria-label={`${category.shortName} average score`}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={categoryPercentage === null ? 0 : Math.min(100, Math.max(0, categoryPercentage))}
+                >
+                  <div
+                    className="h-full rounded-full bg-teal-700"
+                    style={{ width: `${categoryPercentage === null ? 0 : Math.min(100, Math.max(0, categoryPercentage))}%` }}
+                  />
+                </div>
+              </summary>
 
-              <ol className="divide-y divide-[#e7edeb]">
+              <ol className="mt-2 divide-y divide-[#e7edeb]">
                 {category.criteria.map((criterion, criterionIndex) => {
                   const mark = student.marks?.[criterion.id];
                   const isAssessed = mark !== undefined && mark !== null && Number.isFinite(Number(mark));
@@ -257,11 +339,11 @@ function StudentResultDetail({ student }: { student: Student }) {
 
                       <div className="flex items-baseline gap-2 md:block md:text-right">
                         <span className="font-mono text-lg font-bold text-[#17303b]">
-                          {isAssessed ? `${mark}` : "—"}
+                          {isAssessed ? formatMark(Number(mark)) : "—"}
                         </span>
                         <span className="text-xs text-slate-500">/ {criterion.maxMarks} marks</span>
                         <span className="text-xs font-semibold text-teal-800 md:block">
-                          {percentage === null ? "Not assessed" : `${percentage} / 100`}
+                          {percentage === null ? "No average yet" : `${percentage} / 100`}
                         </span>
                       </div>
 
@@ -274,7 +356,7 @@ function StudentResultDetail({ student }: { student: Student }) {
                             <div
                               className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100"
                               role="progressbar"
-                              aria-label={`${criterion.name} score`}
+                              aria-label={`${criterion.name} average score`}
                               aria-valuemin={0}
                               aria-valuemax={100}
                               aria-valuenow={Math.min(100, Math.max(0, percentage))}
@@ -286,14 +368,14 @@ function StudentResultDetail({ student }: { student: Student }) {
                             </div>
                           </>
                         ) : (
-                          <span className="text-xs font-medium text-slate-500">No score recorded</span>
+                          <span className="text-xs font-medium text-slate-500">No average score yet</span>
                         )}
                       </div>
                     </li>
                   );
                 })}
               </ol>
-            </section>
+            </details>
           );
         })}
       </div>

@@ -1,6 +1,7 @@
 import { Student, StudentStats } from "@/types/assessment";
 import { CRITERIA_CATEGORIES, TOTAL_POSSIBLE_MARKS } from "@/data/criteriaData";
 import { calculateStudentStats } from "@/lib/calculations";
+import { formatMark } from "@/lib/reviewerMarks";
 
 export function escapeCsv(str: string | number | null | undefined): string {
   if (str === null || str === undefined) return "";
@@ -33,7 +34,7 @@ export function downloadIndividualCSV(student: Student, stats: StudentStats): vo
   csv += `"Evaluator:","${escapeCsv(student.evaluator || "Unassigned")}"\n`;
   csv += `"Assessment Date:","${escapeCsv(student.assessmentDate || "N/A")}"\n`;
   csv += `"Total Assessed Criteria:","${stats.totalAssessed} of ${stats.totalCriteriaCount}"\n`;
-  csv += `"Overall Marks:","${stats.totalMarksObtained} / ${stats.totalPossibleMarks}"\n`;
+  csv += `"Overall Marks:","${formatMark(stats.totalMarksObtained)} / ${stats.totalPossibleMarks}"\n`;
   csv += `"Public QR Score:","${stats.isFullyAssessed && stats.qrScore !== null ? stats.qrScore.toFixed(1) + ' / 10' : 'NOT ASSESSED'}"\n`;
   csv += `"Final Percentage:","${stats.isFullyAssessed && stats.finalPercentage !== null ? stats.finalPercentage.toFixed(2) + '%' : 'NOT ASSESSED (All 38 criteria required)'}"\n`;
   csv += `"Evaluation Level:","${stats.isFullyAssessed ? stats.evaluationLevel.label : 'NOT ASSESSED'}"\n\n`;
@@ -44,7 +45,7 @@ export function downloadIndividualCSV(student: Student, stats: StudentStats): vo
   stats.categoryStats.forEach(cs => {
     const pctStr = cs.isComplete && cs.percentage !== null ? `${cs.percentage.toFixed(1)}%` : "Pending";
     const qrStr = cs.isComplete && cs.qrScore !== null ? `${cs.qrScore.toFixed(1)} / 10` : "Pending";
-    csv += `"${escapeCsv(cs.categoryName)}",${cs.maxMarks},${cs.marksObtained},"${qrStr}","${cs.isComplete ? 'Complete' : 'Incomplete'}","${pctStr}"\n`;
+    csv += `"${escapeCsv(cs.categoryName)}",${cs.maxMarks},${formatMark(cs.marksObtained)},"${qrStr}","${cs.isComplete ? 'Complete' : 'Incomplete'}","${pctStr}"\n`;
   });
   csv += `\n`;
 
@@ -56,11 +57,11 @@ export function downloadIndividualCSV(student: Student, stats: StudentStats): vo
     cat.criteria.forEach(crit => {
       const rawMark = student.marks ? student.marks[crit.id] : undefined;
       const isAssessed = rawMark !== undefined && rawMark !== null && !isNaN(Number(rawMark));
-      const markStr = isAssessed ? Number(rawMark) : "NOT ASSESSED";
+      const markStr = isAssessed ? formatMark(Number(rawMark)) : "NOT ASSESSED";
       const statusStr = isAssessed ? "ASSESSED" : "NOT ASSESSED";
       const comment = student.comments ? (student.comments[crit.id] || "") : "";
 
-      csv += `"${escapeCsv(cat.shortName)}","${escapeCsv(crit.name)}",${crit.maxMarks},${typeof markStr === 'number' ? markStr : '"' + markStr + '"'},"${statusStr}","${escapeCsv(crit.monitor)}","${escapeCsv(crit.fallback)}","${escapeCsv(comment)}"\n`;
+      csv += `"${escapeCsv(cat.shortName)}","${escapeCsv(crit.name)}",${crit.maxMarks},${isAssessed ? markStr : '"' + markStr + '"'},"${statusStr}","${escapeCsv(crit.monitor)}","${escapeCsv(crit.fallback)}","${escapeCsv(comment)}"\n`;
     });
   });
 
@@ -77,18 +78,18 @@ export function exportAllStudentsCSV(students: Student[]): void {
 
   students.forEach(student => {
     const stats = calculateStudentStats(student);
-    const c1 = stats.categoryStats[0]?.marksObtained ?? 0;
-    const c2 = stats.categoryStats[1]?.marksObtained ?? 0;
-    const c3 = stats.categoryStats[2]?.marksObtained ?? 0;
-    const c4 = stats.categoryStats[3]?.marksObtained ?? 0;
-    const c5 = stats.categoryStats[4]?.marksObtained ?? 0;
+    const c1 = formatMark(stats.categoryStats[0]?.marksObtained ?? 0);
+    const c2 = formatMark(stats.categoryStats[1]?.marksObtained ?? 0);
+    const c3 = formatMark(stats.categoryStats[2]?.marksObtained ?? 0);
+    const c4 = formatMark(stats.categoryStats[3]?.marksObtained ?? 0);
+    const c5 = formatMark(stats.categoryStats[4]?.marksObtained ?? 0);
 
     const pctStr = stats.isFullyAssessed && stats.finalPercentage !== null ? stats.finalPercentage.toFixed(2) + "%" : "NOT ASSESSED";
     const qrStr = stats.isFullyAssessed && stats.qrScore !== null ? stats.qrScore.toFixed(1) + " / 10" : "NOT ASSESSED";
     const levelStr = stats.isFullyAssessed ? stats.evaluationLevel.label : "NOT ASSESSED";
     const statusStr = stats.isFullyAssessed ? "Fully Assessed" : "Pending Completion";
 
-    csv += `"${escapeCsv(student.name)}","${escapeCsv(student.studentId || '')}","${escapeCsv(student.email || '')}","${escapeCsv(student.track || '')}","${escapeCsv(student.batch || '')}","${escapeCsv(student.evaluator || '')}","${escapeCsv(student.assessmentDate || '')}",${stats.totalAssessed},"${statusStr}",${c1},${c2},${c3},${c4},${c5},${stats.totalMarksObtained},${TOTAL_POSSIBLE_MARKS},"${qrStr}","${pctStr}","${levelStr}"\n`;
+    csv += `"${escapeCsv(student.name)}","${escapeCsv(student.studentId || '')}","${escapeCsv(student.email || '')}","${escapeCsv(student.track || '')}","${escapeCsv(student.batch || '')}","${escapeCsv(student.evaluator || '')}","${escapeCsv(student.assessmentDate || '')}",${stats.totalAssessed},"${statusStr}",${c1},${c2},${c3},${c4},${c5},${formatMark(stats.totalMarksObtained)},${TOTAL_POSSIBLE_MARKS},"${qrStr}","${pctStr}","${levelStr}"\n`;
   });
 
   const filename = `intellex_all_students_assessment_${new Date().toISOString().split('T')[0]}.csv`;

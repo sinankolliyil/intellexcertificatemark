@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { Student } from "@/types/assessment";
+import { ReviewerName, Student } from "@/types/assessment";
 import { normalizeStudentId } from "@/lib/studentIds";
 import { fetchStudentsFromCode, saveStudentsToCode } from "@/lib/storage";
 import { downloadIndividualCSV, exportAllStudentsCSV, exportBackupJSON } from "@/lib/exportUtils";
@@ -17,6 +17,8 @@ import { DownloadMarksModal } from "@/components/Modals/DownloadMarksModal";
 import { BackupRestoreModal } from "@/components/Modals/BackupRestoreModal";
 import { PrintableReport } from "@/components/PrintableReport";
 import { ModeSelection } from "@/components/ModeSelection";
+import { ReviewerSelectionModal } from "@/components/ReviewerSelectionModal";
+import { mergeReviewerMarks, updateReviewerMark } from "@/lib/reviewerMarks";
 
 export default function HomePage() {
   const [students, setStudents] = useState<Student[]>([]);
@@ -29,6 +31,7 @@ export default function HomePage() {
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [activeView, setActiveView] = useState<"dashboard" | "assess" | "results">("dashboard");
   const [activeStudentId, setActiveStudentId] = useState<string | null>(null);
+  const [activeReviewer, setActiveReviewer] = useState<ReviewerName | null>(null);
   const [resultsStudentId, setResultsStudentId] = useState<string | null>(null);
 
   // Modals state
@@ -93,6 +96,12 @@ export default function HomePage() {
     return () => window.clearTimeout(timeout);
   }, [students, isLoaded, appMode]);
 
+  const startAssessment = (studentId: string) => {
+    setActiveStudentId(studentId);
+    setActiveReviewer(null);
+    setActiveView("assess");
+  };
+
   // Handle Add Student
   const handleAddStudent = (
     newStudentData: Omit<Student, "id" | "createdAt" | "updatedAt" | "marks" | "comments">
@@ -110,8 +119,7 @@ export default function HomePage() {
     setStudents(updated);
 
     // Immediately open assessment for this student
-    setActiveStudentId(newStudent.id);
-    setActiveView("assess");
+    startAssessment(newStudent.id);
   };
 
   // Handle Edit Student Details
@@ -140,19 +148,17 @@ export default function HomePage() {
   };
 
   // Handle Update Marks
-  const handleUpdateMarks = (studentId: string, criterionId: string, mark: number | undefined) => {
+  const handleUpdateMarks = (
+    studentId: string,
+    criterionId: string,
+    reviewer: ReviewerName,
+    mark: number | undefined
+  ) => {
     setStudents((prev) =>
       prev.map((s) => {
         if (s.id === studentId) {
-          const newMarks = { ...s.marks };
-          if (mark === undefined) {
-            delete newMarks[criterionId];
-          } else {
-            newMarks[criterionId] = mark;
-          }
           return {
-            ...s,
-            marks: newMarks,
+            ...updateReviewerMark(s, reviewer, criterionId, mark),
             updatedAt: new Date().toISOString(),
           };
         }
@@ -219,6 +225,10 @@ export default function HomePage() {
             ...merged[idx].comments,
             ...candidate.comments,
           },
+          reviewerMarks: mergeReviewerMarks(
+            merged[idx].reviewerMarks,
+            candidate.reviewerMarks
+          ),
           updatedAt: new Date().toISOString(),
         };
       } else {
@@ -250,6 +260,7 @@ export default function HomePage() {
     setSaveStatus("idle");
     setActiveView("dashboard");
     setActiveStudentId(null);
+    setActiveReviewer(null);
     setAppMode(null);
   };
 
@@ -329,10 +340,7 @@ export default function HomePage() {
               setResultsStudentId(studentId);
               setActiveView("results");
             }}
-            onEvaluate={(studentId) => {
-              setActiveStudentId(studentId);
-              setActiveView("assess");
-            }}
+            onEvaluate={startAssessment}
             onDownload={(studentId) => {
               const student = students.find((s) => s.id === studentId) || null;
               setDownloadStudent(student);
@@ -349,16 +357,22 @@ export default function HomePage() {
               setIsDeleteModalOpen(true);
             }}
           />
-        ) : (
+        ) : activeReviewer ? (
           <AssessmentView
             student={activeStudent}
-            onBackToDashboard={() => setActiveView("dashboard")}
+            selectedReviewer={activeReviewer}
+            onChangeReviewer={setActiveReviewer}
+            onBackToDashboard={() => {
+              setActiveView("dashboard");
+              setActiveStudentId(null);
+              setActiveReviewer(null);
+            }}
             onUpdateMarks={handleUpdateMarks}
             onUpdateComments={handleUpdateComments}
             onDownloadReport={(studentId) => handleTriggerPrintReport(studentId)}
             onDownloadCsv={(studentId) => handleTriggerIndividualCsv(studentId)}
           />
-        )}
+        ) : null}
       </main>
 
       {/* Modals */}
@@ -411,6 +425,17 @@ export default function HomePage() {
 
       {/* Printable Report Element (rendered into DOM for window.print()) */}
       {printCandidate && <PrintableReport student={printCandidate} />}
+
+      {activeView === "assess" && activeStudent && !activeReviewer && (
+        <ReviewerSelectionModal
+          studentName={activeStudent.name}
+          onSelect={setActiveReviewer}
+          onCancel={() => {
+            setActiveView("dashboard");
+            setActiveStudentId(null);
+          }}
+        />
+      )}
     </div>
   );
 }

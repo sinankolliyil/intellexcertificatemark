@@ -3,6 +3,7 @@
 import React from "react";
 import { Student } from "@/types/assessment";
 import { calculateStudentStats } from "@/lib/calculations";
+import { formatMark } from "@/lib/reviewerMarks";
 import { Download, Edit2, Eye, Trash2, ArrowRight, UserCheck } from "lucide-react";
 
 interface StudentCardProps {
@@ -115,7 +116,7 @@ export const StudentCard: React.FC<StudentCardProps> = ({
           <div>
             <div className="text-[11px] font-medium text-slate-500">Marks Awarded</div>
             <div className="text-lg font-extrabold font-mono text-slate-900 leading-tight">
-              {stats.totalMarksObtained}
+              {formatMark(stats.totalMarksObtained)}
               <span className="text-xs text-slate-500 font-medium ml-1">/ {stats.totalPossibleMarks}</span>
             </div>
           </div>

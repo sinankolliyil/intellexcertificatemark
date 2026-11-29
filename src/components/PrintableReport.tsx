@@ -4,6 +4,7 @@ import React from "react";
 import { Student } from "@/types/assessment";
 import { CRITERIA_CATEGORIES, TOTAL_POSSIBLE_MARKS, TOTAL_CRITERIA_COUNT } from "@/data/criteriaData";
 import { calculateStudentStats } from "@/lib/calculations";
+import { formatMark } from "@/lib/reviewerMarks";
 
 interface PrintableReportProps {
   student: Student;
@@ -73,7 +74,7 @@ export const PrintableReport: React.FC<PrintableReportProps> = ({ student }) => 
       <div className="grid grid-cols-4 gap-3 mb-6 text-center">
         <div className="border border-slate-300 rounded-lg p-3 bg-white">
           <div className="text-xl font-extrabold font-mono text-slate-900">
-            {stats.totalMarksObtained} <span className="text-xs text-slate-500 font-normal">/ {TOTAL_POSSIBLE_MARKS}</span>
+            {formatMark(stats.totalMarksObtained)} <span className="text-xs text-slate-500 font-normal">/ {TOTAL_POSSIBLE_MARKS}</span>
           </div>
           <div className="text-[10px] font-bold text-slate-600 uppercase mt-1">
             Total Marks Obtained
@@ -146,7 +147,7 @@ export const PrintableReport: React.FC<PrintableReportProps> = ({ student }) => 
                 {/* Category Header Row */}
                 <tr className="bg-slate-200 font-bold text-slate-900 border-t border-b border-slate-300">
                   <td colSpan={4} className="p-2 text-xs">
-                    {cat.name} — Subtotal: {catStat?.marksObtained ?? 0} / {cat.maxMarks} Marks ({catStat?.assessedCount ?? 0}/{cat.criteria.length} Assessed) {catStat?.qrScore !== null && catStat?.qrScore !== undefined ? `· Category QR Score: ${catStat.qrScore.toFixed(1)} / 10` : ""}
+                    {cat.name} — Subtotal: {formatMark(catStat?.marksObtained ?? 0)} / {cat.maxMarks} Marks ({catStat?.assessedCount ?? 0}/{cat.criteria.length} Assessed) {catStat?.qrScore !== null && catStat?.qrScore !== undefined ? `· Category QR Score: ${catStat.qrScore.toFixed(1)} / 10` : ""}
                   </td>
                 </tr>
 
@@ -169,7 +170,7 @@ export const PrintableReport: React.FC<PrintableReportProps> = ({ student }) => 
                       </td>
                       <td className="p-2 text-center font-mono font-bold w-20 align-top">
                         {isAssessed ? (
-                          <span>{rawMark} / {crit.maxMarks}</span>
+                          <span>{formatMark(Number(rawMark))} / {crit.maxMarks}</span>
                         ) : (
                           <span className="text-slate-400 font-normal">— / {crit.maxMarks}</span>
                         )}

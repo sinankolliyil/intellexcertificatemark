@@ -40,7 +40,7 @@ export function PublicResultsPage() {
 
   return (
     <div className="min-h-screen bg-[#f3f6f5]">
-      <header className="border-b border-[#d8e2df] bg-white">
+      <header className="border-b border-black bg-[#050505] text-white">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-2 sm:px-6 lg:px-8">
           <div className="flex items-center gap-4">
             <Image
@@ -52,13 +52,13 @@ export function PublicResultsPage() {
               className="h-14 w-14 shrink-0 object-contain sm:h-16 sm:w-16"
             />
             <div>
-              <p className="text-sm font-semibold text-[#17303b] sm:text-base">Developer results</p>
-              <p className="mt-1 text-xs text-slate-500 sm:text-sm">Viewer access · No editing</p>
+              <p className="text-sm font-semibold sm:text-base">Viewer mode</p>
+              <p className="mt-1 text-xs text-slate-400 sm:text-sm">Read-only student results</p>
             </div>
           </div>
           <Link
             href="/"
-            className="shrink-0 rounded-md px-3 py-2 text-sm font-semibold text-teal-800 hover:bg-[#eef4f1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+            className="shrink-0 rounded-md px-3 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
           >
             Change mode
           </Link>

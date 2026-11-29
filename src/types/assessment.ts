@@ -17,6 +17,12 @@ export interface Category {
   criteria: Criterion[];
 }
 
+export const REVIEWERS = ["Sinan", "Amal", "Sebin"] as const;
+export type ReviewerName = (typeof REVIEWERS)[number];
+export type ReviewerMarks = Partial<
+  Record<ReviewerName, Record<string, number | undefined>>
+>;
+
 export interface Student {
   id: string;
   studentId: string;
@@ -31,6 +37,7 @@ export interface Student {
   createdAt: string;
   updatedAt: string;
   marks: Record<string, number | undefined>;
+  reviewerMarks?: ReviewerMarks;
   comments: Record<string, string | undefined>;
 }
 

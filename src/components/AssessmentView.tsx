@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { Student } from "@/types/assessment";
+import { REVIEWERS, ReviewerName, Student } from "@/types/assessment";
+import { formatMark, getReviewerMark } from "@/lib/reviewerMarks";
 import { CRITERIA_CATEGORIES, TOTAL_POSSIBLE_MARKS, TOTAL_CRITERIA_COUNT } from "@/data/criteriaData";
 import { calculateStudentStats } from "@/lib/calculations";
 import { CriterionCard } from "./CriterionCard";
@@ -24,8 +25,10 @@ import {
 
 interface AssessmentViewProps {
   student: Student;
+  selectedReviewer: ReviewerName;
+  onChangeReviewer: (reviewer: ReviewerName) => void;
   onBackToDashboard: () => void;
-  onUpdateMarks: (studentId: string, criterionId: string, mark: number | undefined) => void;
+  onUpdateMarks: (studentId: string, criterionId: string, reviewer: ReviewerName, mark: number | undefined) => void;
   onUpdateComments: (studentId: string, criterionId: string, comment: string) => void;
   onDownloadReport: (studentId: string) => void;
   onDownloadCsv: (studentId: string) => void;
@@ -33,6 +36,8 @@ interface AssessmentViewProps {
 
 export const AssessmentView: React.FC<AssessmentViewProps> = ({
   student,
+  selectedReviewer,
+  onChangeReviewer,
   onBackToDashboard,
   onUpdateMarks,
   onUpdateComments,
@@ -103,6 +108,22 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({
                 </div>
                 <div className="text-xs text-slate-500 mt-0.5">
                   <span>{student.track}</span> · <span>Evaluator: {student.evaluator || "Unassigned"}</span>
+                  <label className="ml-2 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-900">
+                    <span>Scoring as</span>
+                    <select
+                      value={selectedReviewer}
+                      onChange={(event) => {
+                        const reviewer = REVIEWERS.find((name) => name === event.target.value);
+                        if (reviewer) onChangeReviewer(reviewer);
+                      }}
+                      aria-label="Change invigilator"
+                      className="cursor-pointer rounded bg-transparent font-semibold text-amber-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600"
+                    >
+                      {REVIEWERS.map((reviewer) => (
+                        <option key={reviewer} value={reviewer}>{reviewer}</option>
+                      ))}
+                    </select>
+                  </label>
                 </div>
               </div>
             </div>
@@ -114,7 +135,7 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({
                   Live Score
                 </div>
                 <div className="text-lg sm:text-xl font-mono font-extrabold text-slate-900">
-                  {stats.totalMarksObtained}
+                  {formatMark(stats.totalMarksObtained)}
                   <span className="text-xs font-normal text-slate-400 ml-1">/ {TOTAL_POSSIBLE_MARKS}</span>
                 </div>
               </div>
@@ -172,7 +193,7 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({
                         : "bg-slate-200 text-slate-700"
                     }`}
                   >
-                    {catStat?.marksObtained ?? 0}/{cat.maxMarks}
+                    {formatMark(catStat?.marksObtained ?? 0)}/{cat.maxMarks}
                   </span>
                 </button>
               );
@@ -220,7 +241,7 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({
               <div className="text-right">
                 <span className="text-xs text-slate-500">Category Subtotal:</span>
                 <div className="text-xl font-mono font-extrabold text-slate-900">
-                  {stats.categoryStats[activeTab]?.marksObtained ?? 0}
+                  {formatMark(stats.categoryStats[activeTab]?.marksObtained ?? 0)}
                   <span className="text-xs font-normal text-slate-400 ml-1">/ {currentCategory.maxMarks}</span>
                 </div>
               </div>
@@ -230,11 +251,19 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({
             <div className="space-y-4">
               {currentCategory.criteria.map((crit, idx) => (
                 <CriterionCard
-                  key={crit.id}
+                  key={`${selectedReviewer}-${crit.id}`}
                   criterion={crit}
-                  currentMark={student.marks ? student.marks[crit.id] : undefined}
+                  reviewerMarks={{
+                    Sinan: getReviewerMark(student, "Sinan", crit.id),
+                    Amal: getReviewerMark(student, "Amal", crit.id),
+                    Sebin: getReviewerMark(student, "Sebin", crit.id),
+                  }}
+                  selectedReviewer={selectedReviewer}
+                  averageMark={student.marks ? student.marks[crit.id] : undefined}
                   currentComment={student.comments ? student.comments[crit.id] : undefined}
-                  onMarkChange={(criterionId, mark) => onUpdateMarks(student.id, criterionId, mark)}
+                  onMarkChange={(criterionId, reviewer, mark) =>
+                    onUpdateMarks(student.id, criterionId, reviewer, mark)
+                  }
                   onCommentChange={(criterionId, comment) => onUpdateComments(student.id, criterionId, comment)}
                   index={idx}
                 />
@@ -271,6 +300,7 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({
           <SummaryTab
             student={student}
             stats={stats}
+            selectedReviewer={selectedReviewer}
             onNavigateToCategory={navigateToCategory}
             onDownloadReport={() => onDownloadReport(student.id)}
             onDownloadCsv={() => onDownloadCsv(student.id)}

@@ -10,6 +10,8 @@ Student records are stored in Supabase so the same records are available on ever
 
 The API does not seed demo records: if the `student_data` row is absent, reads return an empty list. To avoid changing the existing database schema, Student IDs are required and checked for duplicates in the admin form and API, but are not a Supabase column-level primary key.
 
+For each criterion, Sinan, Amal, and Sebin can enter separate marks. The saved mark used by totals and reports is the average of reviewers who have entered a score; existing marks remain Sinan's scores until others enter theirs. Averages retain their full value in calculations and display to at most two decimal places. Evaluator comments remain shared. Reviewer scores are additional fields in the existing JSONB student records, so no database schema change or manual SQL update is needed; the app saves them with its normal autosave.
+
 1. Create a Supabase project.
 2. In the Supabase SQL Editor, run [`supabase/schema.sql`](./supabase/schema.sql).
 3. Copy `.env.example` to `.env.local` and set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` from the Supabase project settings.
@@ -33,7 +35,8 @@ Keep `SUPABASE_SECRET_KEY` secret and server-side only. Do not prefix it with `N
   - 41–50%: Basic Ability
   - 21–40%: Heavy Guidance
   - 0–20%: Unsatisfactory
-- Unassessed criteria rule: Criteria remain marked as `NOT ASSESSED`, never treated as 0. Final percentage and evaluation band are only computed when all 38 criteria are assessed.
+- Full Summary shows the selected invigilator’s category performance followed by the category averages. Its current marks, percentage, and QR score use the 495-mark total and available reviewer averages; the incomplete count is for the selected invigilator.
+- Viewer mode shows averaged marks and percentage progress against 495, category score bars, and expandable question-level average scores. It never displays individual invigilator scores. Printable reports show a final percentage after all 38 criteria have average scores.
 - Individual and Cohort CSV export, official printable PDF mark sheets, and JSON backup/restore.
 
 ### Getting Started

@@ -3,6 +3,7 @@
 import React from "react";
 import { Student } from "@/types/assessment";
 import { calculateStudentStats } from "@/lib/calculations";
+import { formatMark } from "@/lib/reviewerMarks";
 import { X, Printer, Download, FileText, CheckCircle2 } from "lucide-react";
 
 interface DownloadMarksModalProps {
@@ -56,7 +57,7 @@ export const DownloadMarksModal: React.FC<DownloadMarksModalProps> = ({
               <div className="text-right">
                 <div className="text-xs text-slate-500">Marks Awarded</div>
                 <div className="text-lg font-mono font-extrabold text-slate-900">
-                  {stats.totalMarksObtained} / {stats.totalPossibleMarks}
+                  {formatMark(stats.totalMarksObtained)} / {stats.totalPossibleMarks}
                 </div>
               </div>
             </div>

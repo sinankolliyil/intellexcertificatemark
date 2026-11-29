@@ -1,12 +1,36 @@
 import { NextResponse } from "next/server";
-import { Student } from "@/types/assessment";
+import { REVIEWERS, ReviewerMarks, Student } from "@/types/assessment";
+import { CRITERIA_CATEGORIES } from "@/data/criteriaData";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { hasUniqueStudentIds, normalizeStudentId } from "@/lib/studentIds";
 
 export const dynamic = "force-dynamic";
+const CRITERION_MAX_MARKS = new Map(
+  CRITERIA_CATEGORIES.flatMap((category) =>
+    category.criteria.map((criterion) => [criterion.id, criterion.maxMarks] as const)
+  )
+);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isReviewerMarks(value: unknown): value is ReviewerMarks {
+  if (!isRecord(value)) return false;
+
+  return Object.entries(value).every(([reviewer, marks]) => {
+    if (!REVIEWERS.some((name) => name === reviewer) || !isRecord(marks)) return false;
+    return Object.entries(marks).every(([criterionId, mark]) => {
+      const maxMarks = CRITERION_MAX_MARKS.get(criterionId);
+      return (
+        maxMarks !== undefined &&
+        typeof mark === "number" &&
+        Number.isFinite(mark) &&
+        mark >= 0 &&
+        mark <= maxMarks
+      );
+    });
+  });
 }
 
 function isStudentArray(value: unknown): value is Student[] {
@@ -25,7 +49,8 @@ function isStudentArray(value: unknown): value is Student[] {
         typeof student.createdAt === "string" &&
         typeof student.updatedAt === "string" &&
         isRecord(student.marks) &&
-        isRecord(student.comments)
+        isRecord(student.comments) &&
+        (student.reviewerMarks === undefined || isReviewerMarks(student.reviewerMarks))
     )
   );
 }
