@@ -3,6 +3,7 @@ import { REVIEWERS, ReviewerMarks, Student } from "@/types/assessment";
 import { CRITERIA_CATEGORIES } from "@/data/criteriaData";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { hasUniqueStudentIds, normalizeStudentId } from "@/lib/studentIds";
+import { hasValidAdminSession } from "@/lib/adminAuth";
 
 export const dynamic = "force-dynamic";
 const CRITERION_MAX_MARKS = new Map(
@@ -106,9 +107,33 @@ async function getStudentsFromDatabase(): Promise<Student[]> {
   return [];
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    return NextResponse.json(await getStudentsFromDatabase());
+    const students = await getStudentsFromDatabase();
+    const requestsAdminData = request.headers.get("x-intellex-admin") === "true";
+    if (requestsAdminData && !hasValidAdminSession(request)) {
+      return NextResponse.json(
+        { error: "Admin sign-in is required." },
+        { status: 401, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
+    if (requestsAdminData) {
+      return NextResponse.json(students, { headers: { "Cache-Control": "no-store" } });
+    }
+
+    return NextResponse.json(
+      students.map(({ id, studentId, name, track, batch, assessmentDate, marks }) => ({
+        id,
+        studentId,
+        name,
+        track,
+        batch,
+        assessmentDate,
+        marks,
+      })),
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (error) {
     const message = getErrorMessage(error);
     console.error("Unable to load shared student data:", message);
@@ -117,6 +142,10 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (!hasValidAdminSession(request)) {
+    return NextResponse.json({ error: "Admin sign-in is required." }, { status: 401 });
+  }
+
   let body: unknown;
   try {
     body = await request.json();

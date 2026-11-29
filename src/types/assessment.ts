@@ -41,6 +41,11 @@ export interface Student {
   comments: Record<string, string | undefined>;
 }
 
+export type PublicStudent = Pick<
+  Student,
+  "id" | "studentId" | "name" | "track" | "batch" | "assessmentDate" | "marks"
+>;
+
 export interface CategoryStat {
   categoryId: string;
   categoryName: string;

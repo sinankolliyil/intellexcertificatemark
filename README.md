@@ -10,20 +10,20 @@ Student records are stored in Supabase so the same records are available on ever
 
 The API does not seed demo records: if the `student_data` row is absent, reads return an empty list. To avoid changing the existing database schema, Student IDs are required and checked for duplicates in the admin form and API, but are not a Supabase column-level primary key.
 
-For each criterion, Sinan, Amal, and Sebin can enter separate marks. The saved mark used by totals and reports is the average of reviewers who have entered a score; existing marks remain Sinan's scores until others enter theirs. Averages retain their full value in calculations and display to at most two decimal places. Evaluator comments remain shared. Reviewer scores are additional fields in the existing JSONB student records, so no database schema change or manual SQL update is needed; the app saves them with its normal autosave.
+For each criterion, Sinan, Amal, and Sebin can enter separate marks. The saved mark used by totals and reports is the average of reviewers who have entered a score; existing marks remain Sinan's scores until others enter theirs. Averages retain their full value in calculations and display to at most two decimal places. Evaluator comments remain shared. In Admin mode, choose an invigilator once on entry; that selection carries across students and can be changed in the assessment header. Assessment progress is shown for the selected invigilator, while totals and reports continue to use available reviewer averages. Reviewer scores are additional fields in the existing JSONB student records, so no database schema change or manual SQL update is needed; the app saves them with its normal autosave.
 
 1. Create a Supabase project.
 2. In the Supabase SQL Editor, run [`supabase/schema.sql`](./supabase/schema.sql).
-3. Copy `.env.example` to `.env.local` and set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` from the Supabase project settings.
-4. Add those same environment variables to the hosting provider, then redeploy the app.
+3. Copy `.env.example` to `.env.local` and set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` from the Supabase project settings. For local development, `ADMIN_PASSWORD` must be at least 6 characters; production requires at least 16. Set `ADMIN_SESSION_SECRET` to a random secret of at least 32 bytes.
+4. Add all four values as server-side environment variables in the hosting provider, then redeploy the app.
 
-Keep `SUPABASE_SECRET_KEY` secret and server-side only. Do not prefix it with `NEXT_PUBLIC_`. The server uses it to access the table; the SQL disables direct access to the table from anonymous and authenticated Supabase clients.
+Keep `SUPABASE_SECRET_KEY`, `ADMIN_PASSWORD`, and `ADMIN_SESSION_SECRET` secret and server-side only. Do not prefix them with `NEXT_PUBLIC_`, and do not commit `.env.local`. Admin sign-in creates an eight-hour, HttpOnly session cookie; the configured password is verified by the server and is not included in the client bundle. The person entering the password can still see their own submitted value in browser developer tools. A six-character password is only appropriate for local testing; use a unique 16+ character password and add hosting-provider rate limits before exposing Admin sign-in to the public internet.
 
-**Public access warning:** The app API itself has no login or authorization. Anyone who can reach the website can view, add, edit, restore, or delete student records. Since the records include names and assessment marks, use this public-edit mode only if that exposure is acceptable; otherwise, add authentication and authorization before publishing real student data. Changes are shared through the database and appear on another device when the page is opened or refreshed.
+**Public access warning:** Viewer mode and the read-only `/api/students` response are public. They expose student names, IDs, tracks, batches, assessment dates, and averaged marks. Admin sign-in is required for full record access and all writes. The admin password is shared, not tied to individual accounts, so it does not provide per-person audit history.
 
 ### Assessment Rubric Specifications
 - At entry, choose **Browse developers** for read-only results or **Admin mode** for assessment tools.
-- The mode selector is navigation only, not a security boundary; admin sign-in and API authorization are not implemented yet.
+- Admin mode requires the configured server-side password. Refreshing during an authenticated session restores Admin mode and reloads the latest shared data; an expired or invalid session returns to mode selection.
 - **5 Categories & 38 Criteria**
 - **Exact 495 Maximum Marks** (Category 1: 95, Categories 2–5: 100 each)
 - Comprehensive evaluation guidance for every criterion (What to Monitor, Scoring Bands, Fallback Tasks)

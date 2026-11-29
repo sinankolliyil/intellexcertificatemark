@@ -1,13 +1,14 @@
 "use client";
 
 import React from "react";
-import { Student } from "@/types/assessment";
+import { ReviewerName, Student } from "@/types/assessment";
 import { calculateStudentStats } from "@/lib/calculations";
-import { formatMark } from "@/lib/reviewerMarks";
+import { countReviewerAssessedCriteria, formatMark } from "@/lib/reviewerMarks";
 import { Download, Edit2, Eye, Trash2, ArrowRight, UserCheck } from "lucide-react";
 
 interface StudentCardProps {
   student: Student;
+  selectedReviewer: ReviewerName;
   onViewResults: (studentId: string) => void;
   onEvaluate: (studentId: string) => void;
   onDownload: (studentId: string) => void;
@@ -17,6 +18,7 @@ interface StudentCardProps {
 
 export const StudentCard: React.FC<StudentCardProps> = ({
   student,
+  selectedReviewer,
   onViewResults,
   onEvaluate,
   onDownload,
@@ -31,7 +33,11 @@ export const StudentCard: React.FC<StudentCardProps> = ({
     .toUpperCase()
     .slice(0, 2);
 
-  const progressPct = Math.round((stats.totalAssessed / stats.totalCriteriaCount) * 100);
+  const reviewerAssessedCount = countReviewerAssessedCriteria(student, selectedReviewer);
+  const progressPct = Math.round((reviewerAssessedCount / stats.totalCriteriaCount) * 100);
+  const currentPercentage = stats.totalAssessed > 0
+    ? (stats.totalMarksObtained / stats.totalPossibleMarks) * 100
+    : null;
 
   return (
     <div className="bg-white rounded-xl border border-slate-200 hover:border-slate-300 shadow-sm transition-all hover:shadow-md p-4 sm:p-5 flex flex-col justify-between">
@@ -97,14 +103,14 @@ export const StudentCard: React.FC<StudentCardProps> = ({
         <div className="mt-3.5">
           <div className="flex items-center justify-between text-xs mb-1.5">
             <span className="text-slate-500 font-medium">
-              Criteria Completed: <strong className="text-slate-800">{stats.totalAssessed}</strong>/{stats.totalCriteriaCount}
+              {selectedReviewer} progress: <strong className="text-slate-800">{reviewerAssessedCount}</strong>/{stats.totalCriteriaCount}
             </span>
             <span className="font-semibold text-slate-700">{progressPct}%</span>
           </div>
           <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
             <div
               className={`h-full rounded-full transition-all duration-300 ${
-                stats.isFullyAssessed ? "bg-emerald-500" : "bg-amber-500"
+                reviewerAssessedCount === stats.totalCriteriaCount ? "bg-emerald-500" : "bg-amber-500"
               }`}
               style={{ width: `${progressPct}%` }}
             />
@@ -114,7 +120,7 @@ export const StudentCard: React.FC<StudentCardProps> = ({
         {/* Score & Evaluation Level Banner */}
         <div className="mt-3.5 p-2.5 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between">
           <div>
-            <div className="text-[11px] font-medium text-slate-500">Marks Awarded</div>
+            <div className="text-[11px] font-medium text-slate-500">Average Marks</div>
             <div className="text-lg font-extrabold font-mono text-slate-900 leading-tight">
               {formatMark(stats.totalMarksObtained)}
               <span className="text-xs text-slate-500 font-medium ml-1">/ {stats.totalPossibleMarks}</span>
@@ -132,14 +138,11 @@ export const StudentCard: React.FC<StudentCardProps> = ({
                 </div>
               </>
             ) : (
-              <>
-                <div className="text-xs font-medium text-amber-700">
-                  {stats.totalCriteriaCount - stats.totalAssessed} Unassessed
-                </div>
-                <div className="mt-0.5 inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100/80 text-amber-900 border border-amber-300">
-                  NOT ASSESSED
-                </div>
-              </>
+              <div className="text-xs font-semibold text-teal-700">
+                {currentPercentage === null
+                  ? "No average yet"
+                  : `${currentPercentage.toFixed(1)}% Average so far`}
+              </div>
             )}
           </div>
         </div>

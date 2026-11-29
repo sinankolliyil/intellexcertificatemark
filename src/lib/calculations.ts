@@ -24,7 +24,7 @@ export function getEvaluationBand(pct: number | null | undefined): EvaluationLev
   };
 }
 
-export function calculateStudentStats(student: Student): StudentStats {
+export function calculateStudentStats(student: Pick<Student, "marks">): StudentStats {
   let totalAssessed = 0;
   let totalMarksObtained = 0;
 

@@ -1,4 +1,5 @@
 import { REVIEWERS, ReviewerMarks, ReviewerName, Student } from "@/types/assessment";
+import { CRITERIA_CATEGORIES } from "@/data/criteriaData";
 
 export function getReviewerMark(
   student: Student,
@@ -13,6 +14,21 @@ export function getReviewerMark(
   }
 
   return undefined;
+}
+
+export function countReviewerAssessedCriteria(
+  student: Student,
+  reviewer: ReviewerName
+): number {
+  return CRITERIA_CATEGORIES.reduce(
+    (count, category) =>
+      count +
+      category.criteria.filter((criterion) => {
+        const mark = getReviewerMark(student, reviewer, criterion.id);
+        return mark !== undefined && mark !== null && Number.isFinite(Number(mark));
+      }).length,
+    0
+  );
 }
 
 function getAverageMark(

@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { REVIEWERS, ReviewerName, Student } from "@/types/assessment";
-import { formatMark, getReviewerMark } from "@/lib/reviewerMarks";
+import { countReviewerAssessedCriteria, formatMark, getReviewerMark } from "@/lib/reviewerMarks";
 import { CRITERIA_CATEGORIES, TOTAL_POSSIBLE_MARKS, TOTAL_CRITERIA_COUNT } from "@/data/criteriaData";
 import { calculateStudentStats } from "@/lib/calculations";
 import { CriterionCard } from "./CriterionCard";
@@ -49,6 +49,8 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({
 
   const stats = calculateStudentStats(student);
   const currentCategory = activeTab < 5 ? CRITERIA_CATEGORIES[activeTab] : null;
+  const reviewerAssessedCount = countReviewerAssessedCriteria(student, selectedReviewer);
+  const reviewerRemainingCount = TOTAL_CRITERIA_COUNT - reviewerAssessedCount;
 
   const navigateToCategory = (catIdx: number, criterionId?: string) => {
     setActiveTab(catIdx);
@@ -132,7 +134,7 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({
             <div className="flex items-center justify-between sm:justify-end space-x-3 sm:space-x-4 border-t sm:border-t-0 pt-2 sm:pt-0">
               <div className="text-right">
                 <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                  Live Score
+                  Average Marks
                 </div>
                 <div className="text-lg sm:text-xl font-mono font-extrabold text-slate-900">
                   {formatMark(stats.totalMarksObtained)}
@@ -144,10 +146,13 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({
 
               <div className="text-right">
                 <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                  Completion
+                  {selectedReviewer} Progress
                 </div>
                 <div className="text-sm font-bold text-slate-800">
-                  {stats.totalAssessed} / {TOTAL_CRITERIA_COUNT}
+                  {reviewerAssessedCount} / {TOTAL_CRITERIA_COUNT}
+                </div>
+                <div className="text-[10px] text-slate-500">
+                  {reviewerRemainingCount} not scored by {selectedReviewer}
                 </div>
               </div>
 

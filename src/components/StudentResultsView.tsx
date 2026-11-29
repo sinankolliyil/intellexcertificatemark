@@ -5,10 +5,10 @@ import { ArrowLeft, ChevronDown, Search } from "lucide-react";
 import { CRITERIA_CATEGORIES, SCORING_LEVELS, TOTAL_POSSIBLE_MARKS } from "@/data/criteriaData";
 import { calculateStudentStats } from "@/lib/calculations";
 import { formatMark } from "@/lib/reviewerMarks";
-import { Student } from "@/types/assessment";
+import { PublicStudent } from "@/types/assessment";
 
 interface StudentResultsViewProps {
-  students: Student[];
+  students: PublicStudent[];
   selectedStudentId: string | null;
   onSelectStudent: (studentId: string | null) => void;
   onBackToDashboard?: () => void;
@@ -184,7 +184,7 @@ function StudentResultDetail({
   student,
   onBackToList,
 }: {
-  student: Student;
+  student: PublicStudent;
   onBackToList: () => void;
 }) {
   const stats = calculateStudentStats(student);

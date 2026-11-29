@@ -4,15 +4,15 @@ import React, { useEffect, useRef } from "react";
 import { REVIEWERS, ReviewerName } from "@/types/assessment";
 
 interface ReviewerSelectionModalProps {
-  studentName: string;
   onSelect: (reviewer: ReviewerName) => void;
   onCancel: () => void;
+  error?: string | null;
 }
 
 export const ReviewerSelectionModal: React.FC<ReviewerSelectionModalProps> = ({
-  studentName,
   onSelect,
   onCancel,
+  error,
 }) => {
   const firstReviewerButton = useRef<HTMLButtonElement>(null);
 
@@ -34,11 +34,16 @@ export const ReviewerSelectionModal: React.FC<ReviewerSelectionModalProps> = ({
         className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-7"
       >
         <h2 id="reviewer-selection-title" className="text-xl font-bold tracking-tight text-slate-900">
-          Who is scoring {studentName}?
+          Choose your invigilator
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-slate-600">
-          Choose your name to enter marks. The other reviewers’ scores will remain visible but unchanged.
+          This selection applies to every student you assess. You can change it from the assessment header. Other reviewers’ scores remain unchanged.
         </p>
+        {error && (
+          <p className="mt-3 text-sm text-rose-700" role="alert">
+            Could not return to mode selection: {error}
+          </p>
+        )}
 
         <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-3">
           {REVIEWERS.map((reviewer, index) => (
@@ -61,7 +66,7 @@ export const ReviewerSelectionModal: React.FC<ReviewerSelectionModalProps> = ({
             onClick={onCancel}
             className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
           >
-            Back to student list
+            Back to mode selection
           </button>
         </div>
       </section>

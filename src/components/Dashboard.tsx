@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
-import { Student } from "@/types/assessment";
+import { ReviewerName, Student } from "@/types/assessment";
 import { calculateStudentStats } from "@/lib/calculations";
 import { StatsCards } from "./StatsCards";
 import { StudentCard } from "./StudentCard";
@@ -10,6 +10,7 @@ import { Search, Filter, ArrowUpDown, UserPlus, Info, Eye, ArrowRight } from "lu
 
 interface DashboardProps {
   students: Student[];
+  selectedReviewer: ReviewerName;
   onAddStudent: () => void;
   onViewResults: (studentId: string) => void;
   onEvaluate: (studentId: string) => void;
@@ -20,6 +21,7 @@ interface DashboardProps {
 
 export const Dashboard: React.FC<DashboardProps> = ({
   students,
+  selectedReviewer,
   onAddStudent,
   onViewResults,
   onEvaluate,
@@ -179,6 +181,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <StudentCard
               key={student.id}
               student={student}
+              selectedReviewer={selectedReviewer}
               onViewResults={onViewResults}
               onEvaluate={onEvaluate}
               onDownload={onDownload}

@@ -3,12 +3,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import React, { useEffect, useState } from "react";
-import { fetchStudentsFromCode } from "@/lib/storage";
+import { fetchPublicStudentsFromCode } from "@/lib/storage";
 import { StudentResultsView } from "@/components/StudentResultsView";
-import { Student } from "@/types/assessment";
+import { PublicStudent } from "@/types/assessment";
 
 export function PublicResultsPage() {
-  const [students, setStudents] = useState<Student[]>([]);
+  const [students, setStudents] = useState<PublicStudent[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -19,7 +19,7 @@ export function PublicResultsPage() {
 
     async function loadStudents() {
       try {
-        const data = await fetchStudentsFromCode();
+        const data = await fetchPublicStudentsFromCode();
         if (!cancelled) {
           setStudents(data);
           setLoadError(null);

@@ -1,9 +1,22 @@
-import { Student } from "@/types/assessment";
+import { PublicStudent, Student } from "@/types/assessment";
 
 const LEGACY_STORAGE_KEY = "intellex_assessment_data_v1";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isPublicStudent(value: unknown): value is PublicStudent {
+  return (
+    isRecord(value) &&
+    typeof value.id === "string" &&
+    typeof value.studentId === "string" &&
+    typeof value.name === "string" &&
+    typeof value.track === "string" &&
+    typeof value.batch === "string" &&
+    typeof value.assessmentDate === "string" &&
+    isRecord(value.marks)
+  );
 }
 
 async function getErrorMessage(response: Response): Promise<string> {
@@ -55,7 +68,10 @@ export async function fetchStudentsFromCode(): Promise<Student[]> {
     }
   }
 
-  const response = await fetch("/api/students", { cache: "no-store" });
+  const response = await fetch("/api/students", {
+    cache: "no-store",
+    headers: { "x-intellex-admin": "true" },
+  });
   if (!response.ok) {
     throw new Error(await getErrorMessage(response));
   }
@@ -65,6 +81,19 @@ export async function fetchStudentsFromCode(): Promise<Student[]> {
     throw new Error("The shared database returned invalid student data.");
   }
   return students as Student[];
+}
+
+export async function fetchPublicStudentsFromCode(): Promise<PublicStudent[]> {
+  const response = await fetch("/api/students", { cache: "no-store" });
+  if (!response.ok) {
+    throw new Error(await getErrorMessage(response));
+  }
+
+  const students: unknown = await response.json();
+  if (!Array.isArray(students) || !students.every(isPublicStudent)) {
+    throw new Error("The shared database returned invalid public student data.");
+  }
+  return students;
 }
 
 export async function saveStudentsToCode(students: Student[]): Promise<void> {
