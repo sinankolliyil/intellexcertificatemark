@@ -55,7 +55,7 @@ export const DownloadMarksModal: React.FC<DownloadMarksModalProps> = ({
                 </p>
               </div>
               <div className="text-right">
-                <div className="text-xs text-slate-500">Marks Awarded</div>
+                <div className="text-xs text-slate-500">Average Marks</div>
                 <div className="text-lg font-mono font-extrabold text-slate-900">
                   {formatMark(stats.totalMarksObtained)} / {stats.totalPossibleMarks}
                 </div>
@@ -64,7 +64,7 @@ export const DownloadMarksModal: React.FC<DownloadMarksModalProps> = ({
 
             <div className="mt-3 pt-3 border-t border-slate-200/60 flex items-center justify-between text-xs">
               <span className="text-slate-600">
-                Criteria Assessed: <strong>{stats.totalAssessed} / {stats.totalCriteriaCount}</strong>
+                Criteria with averages: <strong>{stats.totalAssessed} / {stats.totalCriteriaCount}</strong>
               </span>
               {stats.isFullyAssessed ? (
                 <span className="font-bold text-emerald-700">
@@ -79,7 +79,7 @@ export const DownloadMarksModal: React.FC<DownloadMarksModalProps> = ({
           </div>
 
           <p className="text-xs text-slate-600 mb-4">
-            Select your preferred export format for this student&apos;s complete 38-criteria assessment:
+            Export the student&apos;s average progress. Individual invigilator scores are not included in the PDF:
           </p>
 
           <div className="space-y-3">
@@ -96,13 +96,13 @@ export const DownloadMarksModal: React.FC<DownloadMarksModalProps> = ({
               </div>
               <div className="flex-1">
                 <div className="text-sm font-bold text-slate-900 flex items-center justify-between">
-                  <span>Printable PDF Official Report</span>
+                  <span>Student Average Progress PDF</span>
                   <span className="text-[10px] uppercase font-bold text-amber-800 bg-amber-200/80 px-2 py-0.5 rounded-full">
                     Recommended
                   </span>
                 </div>
                 <p className="text-xs text-slate-600 mt-0.5">
-                  Formatted institutional transcript with header, full 38 criteria, category subtotals, band result, and signature lines. Opens browser print dialog to save as PDF.
+                  Shows average marks and progress bars for the overall score, each category, and each criterion. Opens the print dialog to save as PDF.
                 </p>
               </div>
             </button>

@@ -12,6 +12,10 @@ interface PrintableReportProps {
 
 export const PrintableReport: React.FC<PrintableReportProps> = ({ student }) => {
   const stats = calculateStudentStats(student);
+  const overallProgress = Math.min(
+    100,
+    Math.max(0, (stats.totalMarksObtained / TOTAL_POSSIBLE_MARKS) * 100)
+  );
 
   return (
     <div id="printable-report-section" className="hidden print:block p-8 bg-white text-slate-900 max-w-4xl mx-auto">
@@ -24,10 +28,10 @@ export const PrintableReport: React.FC<PrintableReportProps> = ({ student }) => 
             </div>
             <div>
               <h1 className="text-xl font-extrabold tracking-tight uppercase font-serif text-slate-900">
-                INTELLEX VERIFIED COMPETENCY FRAMEWORK
+                STUDENT AVERAGE PROGRESS REPORT
               </h1>
               <p className="text-xs font-semibold text-slate-600 tracking-wider uppercase">
-                INTERNAL OPERATIONS — Standardized Evaluation & Real-Project Assessment Architecture (v2.4)
+                Standardized Engineering Competency Assessment
               </p>
             </div>
           </div>
@@ -61,66 +65,75 @@ export const PrintableReport: React.FC<PrintableReportProps> = ({ student }) => 
           <strong className="text-slate-900">{student.batch}</strong>
         </div>
         <div>
-          <span className="text-slate-500 font-medium block">Lead Evaluator:</span>
-          <strong className="text-slate-900">{student.evaluator || "Assessor"}</strong>
-        </div>
-        <div>
           <span className="text-slate-500 font-medium block">Evaluation Date:</span>
           <strong className="text-slate-900">{student.assessmentDate}</strong>
         </div>
       </div>
 
-      {/* Summary Score Boxes */}
+      {/* Average progress summary */}
       <div className="grid grid-cols-4 gap-3 mb-6 text-center">
         <div className="border border-slate-300 rounded-lg p-3 bg-white">
           <div className="text-xl font-extrabold font-mono text-slate-900">
             {formatMark(stats.totalMarksObtained)} <span className="text-xs text-slate-500 font-normal">/ {TOTAL_POSSIBLE_MARKS}</span>
           </div>
           <div className="text-[10px] font-bold text-slate-600 uppercase mt-1">
-            Total Marks Obtained
+            Average Marks
           </div>
         </div>
 
         <div className="border border-slate-300 rounded-lg p-3 bg-white">
           <div className="text-xl font-extrabold font-mono text-slate-900">
-            {stats.isFullyAssessed && stats.finalPercentage !== null ? (
-              `${stats.finalPercentage.toFixed(1)}%`
-            ) : (
-              <span className="text-xs font-bold text-amber-700">NOT ASSESSED</span>
-            )}
+            {overallProgress.toFixed(1)}%
           </div>
           <div className="text-[10px] font-bold text-slate-600 uppercase mt-1">
-            Overall Percentage
+            Progress toward 495 marks
           </div>
         </div>
 
         <div className="border border-slate-300 rounded-lg p-3 bg-white">
-          <div className="text-xl font-extrabold font-mono text-emerald-700">
-            {stats.isFullyAssessed && stats.qrScore !== null ? (
-              `${stats.qrScore.toFixed(1)} / 10`
-            ) : (
-              <span className="text-xs font-bold text-amber-700">PENDING</span>
-            )}
+          <div className="text-xl font-extrabold font-mono text-slate-900">
+            {stats.totalAssessed} / {TOTAL_CRITERIA_COUNT}
           </div>
           <div className="text-[10px] font-bold text-slate-600 uppercase mt-1">
-            Public QR Metric
+            Criteria with averages
           </div>
         </div>
 
         <div className="border border-slate-300 rounded-lg p-3 bg-white">
           <div className="text-sm font-extrabold text-slate-900 mt-1">
             {stats.isFullyAssessed ? (
-              stats.evaluationLevel.label
+              <>
+                {stats.evaluationLevel.label}
+                <span className="mt-1 block text-xs text-emerald-700">
+                  QR {stats.qrScore?.toFixed(1)} / 10
+                </span>
+              </>
             ) : (
-              <span className="text-[11px] text-amber-700 font-bold">
-                INCOMPLETE ({stats.totalAssessed}/{TOTAL_CRITERIA_COUNT})
-              </span>
+              <span className="text-amber-700">In progress</span>
             )}
           </div>
           <div className="text-[10px] font-bold text-slate-600 uppercase mt-1">
-            Evaluation Band Level
+            Final result
           </div>
         </div>
+      </div>
+
+      <div className="mb-6 rounded border border-slate-200 bg-slate-50 p-3">
+        <div className="mb-1 flex items-center justify-between gap-3 text-xs">
+          <span className="font-bold text-slate-800">Average score progress</span>
+          <span className="font-mono font-bold text-slate-900">
+            {formatMark(stats.totalMarksObtained)} / {TOTAL_POSSIBLE_MARKS}
+          </span>
+        </div>
+        <div className="h-3 overflow-hidden rounded-full bg-slate-200">
+          <div
+            className="h-full rounded-full bg-teal-700"
+            style={{ width: `${overallProgress}%` }}
+          />
+        </div>
+        <p className="mt-2 text-[10px] text-slate-600">
+          Each criterion score is the average of invigilator marks entered for that criterion. Blank marks are excluded; individual invigilator scores are not shown.
+        </p>
       </div>
 
       {/* Performance Bands Legend */}
@@ -134,7 +147,7 @@ export const PrintableReport: React.FC<PrintableReportProps> = ({ student }) => 
         <thead>
           <tr className="bg-slate-900 text-white font-semibold">
             <th className="p-2 border-b border-slate-300">Assessment Criterion</th>
-            <th className="p-2 border-b border-slate-300 text-center w-24">Marks</th>
+            <th className="p-2 border-b border-slate-300 text-center w-28">Average / Progress</th>
             <th className="p-2 border-b border-slate-300 text-center w-28">Status</th>
             <th className="p-2 border-b border-slate-300">Evaluator Qualitative Feedback</th>
           </tr>
@@ -147,14 +160,35 @@ export const PrintableReport: React.FC<PrintableReportProps> = ({ student }) => 
                 {/* Category Header Row */}
                 <tr className="bg-slate-200 font-bold text-slate-900 border-t border-b border-slate-300">
                   <td colSpan={4} className="p-2 text-xs">
-                    {cat.name} — Subtotal: {formatMark(catStat?.marksObtained ?? 0)} / {cat.maxMarks} Marks ({catStat?.assessedCount ?? 0}/{cat.criteria.length} Assessed) {catStat?.qrScore !== null && catStat?.qrScore !== undefined ? `· Category QR Score: ${catStat.qrScore.toFixed(1)} / 10` : ""}
+                    <div className="flex items-center justify-between gap-3">
+                      <span>
+                        {cat.name} — {formatMark(catStat?.marksObtained ?? 0)} / {cat.maxMarks} average marks
+                      </span>
+                      <span className="font-mono">
+                        {(((catStat?.marksObtained ?? 0) / cat.maxMarks) * 100).toFixed(1)}%
+                      </span>
+                    </div>
+                    <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-300">
+                      <div
+                        className="h-full rounded-full bg-teal-700"
+                        style={{
+                          width: `${Math.min(100, Math.max(0, ((catStat?.marksObtained ?? 0) / cat.maxMarks) * 100))}%`,
+                        }}
+                      />
+                    </div>
+                    <div className="mt-1 text-[10px] font-normal text-slate-600">
+                      {catStat?.assessedCount ?? 0} of {cat.criteria.length} criteria have average marks
+                    </div>
                   </td>
                 </tr>
 
                 {/* Criteria Rows */}
                 {cat.criteria.map((crit, idx) => {
                   const rawMark = student.marks ? student.marks[crit.id] : undefined;
-                  const isAssessed = rawMark !== undefined && rawMark !== null && !isNaN(Number(rawMark));
+                  const isAssessed = rawMark !== undefined && rawMark !== null && Number.isFinite(Number(rawMark));
+                  const criterionProgress = isAssessed
+                    ? Math.min(100, Math.max(0, (Number(rawMark) / crit.maxMarks) * 100))
+                    : 0;
                   const comment = student.comments ? (student.comments[crit.id] || "—") : "—";
 
                   return (
@@ -174,12 +208,21 @@ export const PrintableReport: React.FC<PrintableReportProps> = ({ student }) => 
                         ) : (
                           <span className="text-slate-400 font-normal">— / {crit.maxMarks}</span>
                         )}
+                        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-200">
+                          <div
+                            className="h-full rounded-full bg-teal-700"
+                            style={{ width: `${criterionProgress}%` }}
+                          />
+                        </div>
+                        <span className="text-[9px] font-normal text-slate-600">
+                          {isAssessed ? `${criterionProgress.toFixed(1)}%` : "No average"}
+                        </span>
                       </td>
                       <td className="p-2 text-center font-semibold w-24 align-top">
                         {isAssessed ? (
-                          <span className="text-emerald-700">ASSESSED</span>
+                          <span className="text-emerald-700">AVERAGE RECORDED</span>
                         ) : (
-                          <span className="text-amber-700">NOT ASSESSED</span>
+                          <span className="text-amber-700">NO AVERAGE</span>
                         )}
                       </td>
                       <td className="p-2 text-slate-700 text-[11px] italic align-top">
@@ -194,22 +237,6 @@ export const PrintableReport: React.FC<PrintableReportProps> = ({ student }) => 
         </tbody>
       </table>
 
-      {/* Signatures & Certification */}
-      <div className="grid grid-cols-2 gap-12 pt-8 border-t border-slate-300 text-xs">
-        <div>
-          <div className="border-b border-slate-400 pb-1 mb-2">
-            <strong>Evaluator Signature:</strong> {student.evaluator || "Assessor"}
-          </div>
-          <div className="text-slate-500">{student.evaluatorTitle || "Lead Engineering Evaluator"}</div>
-        </div>
-
-        <div>
-          <div className="border-b border-slate-400 pb-1 mb-2">
-            <strong>Student Acknowledgement:</strong> {student.name}
-          </div>
-          <div className="text-slate-500">Date: ___________________________________</div>
-        </div>
-      </div>
     </div>
   );
 };
