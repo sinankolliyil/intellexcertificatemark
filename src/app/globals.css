@@ -48,6 +48,7 @@
   }
 
   /* Hide entire interactive UI during print */
+  #app-content,
   header,
   nav,
   .no-print,

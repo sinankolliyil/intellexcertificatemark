@@ -442,7 +442,8 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <>
+    <div id="app-content" className="min-h-screen bg-slate-50 flex flex-col">
       {/* Top Header */}
       <Header
         onChangeMode={handleChangeMode}
@@ -580,9 +581,6 @@ export default function HomePage() {
         onRestore={handleRestore}
       />
 
-      {/* Printable Report Element (rendered into DOM for window.print()) */}
-      {printCandidate && <PrintableReport student={printCandidate} />}
-
       {appMode === "admin" && !activeReviewer && (
         <ReviewerSelectionModal
           onSelect={handleSelectReviewer}
@@ -591,6 +589,8 @@ export default function HomePage() {
         />
       )}
     </div>
+    {printCandidate && <PrintableReport student={printCandidate} />}
+    </>
   );
 }
 
