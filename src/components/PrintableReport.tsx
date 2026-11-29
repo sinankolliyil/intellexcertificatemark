@@ -137,20 +137,14 @@ export const PrintableReport: React.FC<PrintableReportProps> = ({ student }) => 
         </p>
       </div>
 
-      {/* Performance Bands Legend */}
-      <div className="text-[10px] text-slate-600 bg-slate-100/80 p-2.5 rounded border border-slate-200 mb-6 text-center">
-        <span className="font-bold text-slate-800">Scoring Bands: </span>
-        0–20% Unsatisfactory | 21–40% Heavy Guidance | 41–50% Basic Ability | 51–60% Developing Ability | 61–75% Autonomous Standard | 76–85% Strong Independent | 86–100% Exceptional/Lead
-      </div>
-
-      {/* Detailed Criterion Table */}
+      {/* Average criterion results */}
       <table className="w-full text-left text-xs border border-slate-300 mb-8">
         <thead>
           <tr className="bg-slate-900 text-white font-semibold">
             <th className="p-2 border-b border-slate-300">Assessment Criterion</th>
             <th className="p-2 border-b border-slate-300 text-center w-28">Average / Progress</th>
             <th className="p-2 border-b border-slate-300 text-center w-28">Status</th>
-            <th className="p-2 border-b border-slate-300">Evaluator Qualitative Feedback</th>
+            <th className="p-2 border-b border-slate-300">Shared Notes</th>
           </tr>
         </thead>
         <tbody>
@@ -196,12 +190,6 @@ export const PrintableReport: React.FC<PrintableReportProps> = ({ student }) => 
                     <tr key={crit.id} className="border-b border-slate-200 hover:bg-slate-50">
                       <td className="p-2 text-slate-900 w-2/5">
                         <div className="font-bold text-slate-900 text-xs">{idx + 1}. {crit.name}</div>
-                        <div className="text-[10px] text-slate-600 mt-0.5 leading-snug">
-                          <strong className="text-slate-700">What You Monitor:</strong> {crit.monitor}
-                        </div>
-                        <div className="text-[10px] text-slate-500 mt-0.5 leading-snug">
-                          <strong className="text-slate-600">Fallback Assessment:</strong> {crit.fallback}
-                        </div>
                       </td>
                       <td className="p-2 text-center font-mono font-bold w-20 align-top">
                         {isAssessed ? (
