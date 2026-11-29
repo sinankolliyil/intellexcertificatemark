@@ -3,7 +3,7 @@
 import React from "react";
 import { Student } from "@/types/assessment";
 import { calculateStudentStats } from "@/lib/calculations";
-import { formatMark } from "@/lib/reviewerMarks";
+import { formatMark, getAverageStudentMarks } from "@/lib/reviewerMarks";
 import { X, Printer, Download, FileText, CheckCircle2 } from "lucide-react";
 
 interface DownloadMarksModalProps {
@@ -23,7 +23,7 @@ export const DownloadMarksModal: React.FC<DownloadMarksModalProps> = ({
 }) => {
   if (!isOpen || !student) return null;
 
-  const stats = calculateStudentStats(student);
+  const stats = calculateStudentStats({ marks: getAverageStudentMarks(student) });
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">

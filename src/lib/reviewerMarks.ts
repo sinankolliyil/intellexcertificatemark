@@ -43,6 +43,28 @@ function getAverageMark(
   return marks.reduce((total, mark) => total + mark, 0) / marks.length;
 }
 
+export function getAverageStudentMarks(student: Student): Student["marks"] {
+  const marks: Student["marks"] = {};
+  const hasReviewerScores = REVIEWERS.some((reviewer) =>
+    Object.keys(student.reviewerMarks?.[reviewer] ?? {}).length > 0
+  );
+
+  for (const category of CRITERIA_CATEGORIES) {
+    for (const criterion of category.criteria) {
+      const average = student.reviewerMarks
+        ? getAverageMark(student.reviewerMarks, criterion.id)
+        : undefined;
+      const legacyMark = !hasReviewerScores ? student.marks?.[criterion.id] : undefined;
+      const mark = average ?? legacyMark;
+      if (mark !== undefined && Number.isFinite(mark)) {
+        marks[criterion.id] = mark;
+      }
+    }
+  }
+
+  return marks;
+}
+
 export function updateReviewerMark(
   student: Student,
   reviewer: ReviewerName,

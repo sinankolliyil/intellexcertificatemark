@@ -4,14 +4,15 @@ import React from "react";
 import { Student } from "@/types/assessment";
 import { CRITERIA_CATEGORIES, TOTAL_POSSIBLE_MARKS, TOTAL_CRITERIA_COUNT } from "@/data/criteriaData";
 import { calculateStudentStats } from "@/lib/calculations";
-import { formatMark } from "@/lib/reviewerMarks";
+import { formatMark, getAverageStudentMarks } from "@/lib/reviewerMarks";
 
 interface PrintableReportProps {
   student: Student;
 }
 
 export const PrintableReport: React.FC<PrintableReportProps> = ({ student }) => {
-  const stats = calculateStudentStats(student);
+  const averageMarks = getAverageStudentMarks(student);
+  const stats = calculateStudentStats({ marks: averageMarks });
   const overallProgress = Math.min(
     100,
     Math.max(0, (stats.totalMarksObtained / TOTAL_POSSIBLE_MARKS) * 100)
@@ -184,7 +185,7 @@ export const PrintableReport: React.FC<PrintableReportProps> = ({ student }) => 
 
                 {/* Criteria Rows */}
                 {cat.criteria.map((crit, idx) => {
-                  const rawMark = student.marks ? student.marks[crit.id] : undefined;
+                  const rawMark = averageMarks[crit.id];
                   const isAssessed = rawMark !== undefined && rawMark !== null && Number.isFinite(Number(rawMark));
                   const criterionProgress = isAssessed
                     ? Math.min(100, Math.max(0, (Number(rawMark) / crit.maxMarks) * 100))
