@@ -3,7 +3,7 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 export const ADMIN_SESSION_COOKIE = "intellex_admin_session";
 export const ADMIN_SESSION_DURATION_SECONDS = 8 * 60 * 60;
 
-const MIN_PASSWORD_LENGTH = process.env.NODE_ENV === "production" ? 16 : 6;
+const MIN_PASSWORD_LENGTH = 6;
 const MIN_SESSION_SECRET_BYTES = 32;
 
 function getSessionSecret(): string | null {

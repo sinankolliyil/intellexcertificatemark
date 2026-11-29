@@ -14,10 +14,10 @@ For each criterion, Sinan, Amal, and Sebin can enter separate marks. The saved m
 
 1. Create a Supabase project.
 2. In the Supabase SQL Editor, run [`supabase/schema.sql`](./supabase/schema.sql).
-3. Copy `.env.example` to `.env.local` and set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` from the Supabase project settings. For local development, `ADMIN_PASSWORD` must be at least 6 characters; production requires at least 16. Set `ADMIN_SESSION_SECRET` to a random secret of at least 32 bytes.
+3. Copy `.env.example` to `.env.local` and set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` from the Supabase project settings. `ADMIN_PASSWORD` must be at least 6 characters. Set `ADMIN_SESSION_SECRET` to a random secret of at least 32 bytes.
 4. Add all four values as server-side environment variables in the hosting provider, then redeploy the app.
 
-Keep `SUPABASE_SECRET_KEY`, `ADMIN_PASSWORD`, and `ADMIN_SESSION_SECRET` secret and server-side only. Do not prefix them with `NEXT_PUBLIC_`, and do not commit `.env.local`. Admin sign-in creates an eight-hour, HttpOnly session cookie; the configured password is verified by the server and is not included in the client bundle. The person entering the password can still see their own submitted value in browser developer tools. A six-character password is only appropriate for local testing; use a unique 16+ character password and add hosting-provider rate limits before exposing Admin sign-in to the public internet.
+Keep `SUPABASE_SECRET_KEY`, `ADMIN_PASSWORD`, and `ADMIN_SESSION_SECRET` secret and server-side only. Do not prefix them with `NEXT_PUBLIC_`, and do not commit `.env.local`. Admin sign-in creates an eight-hour, HttpOnly session cookie; the configured password is verified by the server and is not included in the client bundle. The person entering the password can still see their own submitted value in browser developer tools. A six-character password is weak; use it only if that level of protection is acceptable, and add hosting-provider rate limits before exposing Admin sign-in to the public internet.
 
 **Public access warning:** Viewer mode and the read-only `/api/students` response are public. They expose student names, IDs, tracks, batches, assessment dates, and averaged marks. Admin sign-in is required for full record access and all writes. The admin password is shared, not tied to individual accounts, so it does not provide per-person audit history.
 
