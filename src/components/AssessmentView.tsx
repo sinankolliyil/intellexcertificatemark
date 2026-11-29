@@ -86,7 +86,7 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({
   return (
     <div className="pb-16">
       {/* Sticky Top Assessment Header */}
-      <div className="bg-white border-b border-slate-200 sticky top-16 sm:top-20 z-20 shadow-xs">
+      <div className="bg-white border-b border-slate-200 sticky top-[6.5rem] sm:top-[7.5rem] z-20 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             {/* Student metadata & back button */}

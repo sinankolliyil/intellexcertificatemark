@@ -3,9 +3,12 @@
 import React from "react";
 import Image from "next/image";
 import { Plus, Download, Database, ArrowLeftRight } from "lucide-react";
+import { REVIEWERS, ReviewerName } from "@/types/assessment";
 
 interface HeaderProps {
   onChangeMode: () => void;
+  selectedReviewer: ReviewerName | null;
+  onChangeReviewer: (reviewer: ReviewerName) => void;
   onAddStudent: () => void;
   onExportAllCsv: () => void;
   onOpenBackupRestore: () => void;
@@ -14,6 +17,8 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({
   onChangeMode,
+  selectedReviewer,
+  onChangeReviewer,
   onAddStudent,
   onExportAllCsv,
   onOpenBackupRestore,
@@ -93,6 +98,31 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
       </div>
+      {selectedReviewer && (
+        <div className="border-t border-slate-800 bg-[#101820]">
+          <div className="mx-auto flex min-h-10 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+            <label className="flex items-center gap-3 text-xs">
+              <span className="font-medium text-slate-300">Active invigilator</span>
+              <select
+                value={selectedReviewer}
+                onChange={(event) => {
+                  const reviewer = REVIEWERS.find((name) => name === event.target.value);
+                  if (reviewer) onChangeReviewer(reviewer);
+                }}
+                aria-label="Change active invigilator"
+                className="rounded-md border border-slate-600 bg-slate-900 px-2.5 py-1.5 font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+              >
+                {REVIEWERS.map((reviewer) => (
+                  <option key={reviewer} value={reviewer}>{reviewer}</option>
+                ))}
+              </select>
+            </label>
+            <span className="hidden text-xs text-slate-400 sm:inline">
+              Applies across all students
+            </span>
+          </div>
+        </div>
+      )}
     </header>
   );
 };

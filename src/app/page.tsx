@@ -446,6 +446,8 @@ export default function HomePage() {
       {/* Top Header */}
       <Header
         onChangeMode={handleChangeMode}
+        selectedReviewer={activeReviewer}
+        onChangeReviewer={handleSelectReviewer}
         onAddStudent={() => setIsAddModalOpen(true)}
         onExportAllCsv={() => exportAllStudentsCSV(students)}
         onOpenBackupRestore={() => setIsBackupModalOpen(true)}
